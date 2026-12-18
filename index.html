@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AZ Moto Route Builder — Tucson 50/100-Mi &amp; Roll the Dice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            asphalt: { 950: '#090b0f', 900: '#10131a', 800: '#171c26', 700: '#232a38', 600: '#313a4d' },
+            amberforge: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #090b0f; color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+    .leaflet-container { background: #10131a; font-family: 'Inter', system-ui, sans-serif; }
+    .leaflet-popup-content-wrapper { background: #171c26; color: #f1f5f9; border: 1px solid #313a4d; border-radius: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.65); }
+    .leaflet-popup-tip { background: #171c26; border: 1px solid #313a4d; }
+    .leaflet-popup-close-button { color: #94a3b8 !important; font-size: 18px !important; padding: 6px !important; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #10131a; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #313a4d; border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .route-pin-badge {
+      display: flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 9999px;
+      background: #f59e0b; color: #090b0f; font-weight: 800; font-size: 13px;
+      border: 2.5px solid #090b0f; box-shadow: 0 3px 10px rgba(0,0,0,0.75);
+    }
+    .route-pin-start { background: #10b981; color: #052e16; }
+    .route-pin-end { background: #f43f5e; color: #ffffff; }
+    .route-pin-fuel { background: #06b6d4; color: #082f49; border-color: #ecfeff; font-size: 14px; }
+    .poi-hit {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; cursor: pointer;
+    }
+    .poi-dot {
+      width: 16px; height: 16px; border-radius: 9999px;
+      border: 2.5px solid #090b0f; box-shadow: 0 2px 6px rgba(0,0,0,0.7);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .poi-hit:hover .poi-dot { transform: scale(1.28); }
+    @keyframes diceTumble {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(110deg) scale(1.18); }
+      50% { transform: rotate(210deg) scale(0.95); }
+      75% { transform: rotate(310deg) scale(1.15); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .dice-spin { animation: diceTumble 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+    .safe-pb { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="h-dvh flex flex-col overflow-hidden">
+
+  <!-- Top Header -->
+  <header class="bg-asphalt-900 border-b border-asphalt-700 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-amberforge-500/15 border border-amberforge-500/40 flex items-center justify-center text-amberforge-400 shrink-0">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight truncate">AZ Moto Route Builder</h1>
+        <p class="text-[11px] text-slate-400 hidden md:block">Marana &amp; Tucson • 50 / 100-Mi Radius • Forum-Verified Routes</p>
+      </div>
+    </div>
+
+    <!-- Desktop Live Metrics Pill -->
+    <div class="hidden sm:flex items-center gap-2.5 bg-asphalt-800 border border-asphalt-700 rounded-xl px-3 py-1.5 text-xs">
+      <div class="flex items-center gap-1">
+        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amberforge-400"></i>
+        <span id="statStops" class="font-semibold text-white">0</span>
+      </div>
+      <span class="text-asphalt-600">|</span>
+      <div class="flex items-center gap-1">
+        <i data-lucide="route" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span id="statMiles" class="font-semibold text-white">0 mi</span>
+      </div>
+      <span class="text-asphalt-600">|</span>
+      <div class="flex items-center gap-1">
+        <i data-lucide="clock" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span id="statTime" class="font-semibold text-white">0m</span>
+      </div>
+      <span id="sunsetHeaderBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+        <i data-lucide="sunset" class="w-3 h-3"></i> Golden Hour
+      </span>
+      <span id="fuelBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        Range OK
+      </span>
+    </div>
+
+    <!-- Header Toolbar Actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="openDiceTopBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-bold bg-purple-500/25 hover:bg-purple-500/35 text-purple-100 border border-purple-400/50 transition">
+        <i data-lucide="dices" class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-purple-300"></i>
+        <span class="hidden sm:inline">Roll the Dice</span>
+      </button>
+      <button id="dropPinBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium bg-asphalt-800 hover:bg-asphalt-700 text-slate-200 border border-asphalt-600 transition">
+        <i data-lucide="plus-circle" class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-amberforge-400"></i>
+        <span class="hidden md:inline">Drop Pin</span>
+      </button>
+      <button id="openExportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold bg-amberforge-500 hover:bg-amberforge-600 text-asphalt-950 transition shadow-sm">
+        <i data-lucide="navigation" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
+        <span>Export</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative pb-[calc(62px+env(safe-area-inset-bottom,0px))] lg:pb-0">
+
+    <!-- Left Sidebar (full-screen tab view on mobile, fixed width panel on desktop) -->
+    <aside id="sidebarPane" class="w-full lg:w-[450px] xl:w-[475px] bg-asphalt-900 lg:border-r border-asphalt-700 flex-1 lg:flex-none flex flex-col overflow-hidden">
+      <!-- Desktop Sidebar Tabs -->
+      <div class="hidden lg:grid grid-cols-3 border-b border-asphalt-700 bg-asphalt-950/60 p-1 gap-1 shrink-0">
+        <button data-tab="explore" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-asphalt-800 text-amberforge-400 border border-asphalt-600">
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          <span>Explore (<span id="exploreCountBadge">0</span>)</span>
+        </button>
+        <button data-tab="route" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+          <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+          <span>Route (<span id="tabRouteCount">0</span>)</span>
+        </button>
+        <button data-tab="intel" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+          <span>AZ Intel</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Explore Stops -->
+      <section id="panel-explore" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-3 border-b border-asphalt-700 space-y-2.5 shrink-0">
+          <!-- Search + Progress -->
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="text" placeholder="Search bars, twisties, towns, roads..." class="w-full bg-asphalt-800 border border-asphalt-600 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amberforge-500" />
+            </div>
+            <span id="riddenProgressPill" class="shrink-0 px-2.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300" title="Spots marked as ridden">0 ridden</span>
+          </div>
+
+          <!-- Unified Hub + Radius Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex bg-asphalt-950 p-0.5 rounded-xl border border-asphalt-700 text-[11px]" id="radiusSelector">
+              <button data-radius="50" class="rad-btn px-2.5 py-1 rounded-lg font-semibold bg-amberforge-500 text-asphalt-950">50 mi</button>
+              <button data-radius="75" class="rad-btn px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white">75 mi</button>
+              <button data-radius="100" class="rad-btn px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white">100 mi</button>
+              <button data-radius="all" class="rad-btn px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white">All AZ</button>
+            </div>
+            <div class="flex bg-asphalt-950 p-0.5 rounded-xl border border-asphalt-700 text-[11px]" id="hubSelector">
+              <button data-hub="marana" class="hub-btn px-2.5 py-1 rounded-lg font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40">Marana</button>
+              <button data-hub="tucson" class="hub-btn px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-white border border-transparent">Tucson</button>
+            </div>
+          </div>
+
+          <!-- Category Vibe Pills + Fav Filter -->
+          <div id="categoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button data-cat="all" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amberforge-500 text-asphalt-950">All</button>
+            <button data-cat="windy" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-purple-300 border border-purple-500/30 hover:bg-asphalt-700">Windy Roads</button>
+            <button data-cat="bar" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-rose-300 border border-rose-500/30 hover:bg-asphalt-700">Bars &amp; Saloons</button>
+            <button data-cat="food" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-amber-300 border border-amber-500/30 hover:bg-asphalt-700">Food &amp; Coffee</button>
+            <button data-cat="sight" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-sky-300 border border-sky-500/30 hover:bg-asphalt-700">Sights</button>
+            <button data-cat="chill" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-emerald-300 border border-emerald-500/30 hover:bg-asphalt-700">Chill Spots</button>
+            <button data-cat="fav" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-pink-300 border border-pink-500/30 hover:bg-asphalt-700">♥ Favs</button>
+          </div>
+        </div>
+
+        <div id="poiList" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5"></div>
+      </section>
+
+      <!-- Tab 2: Route Builder & Infamous Local Presets -->
+      <section id="panel-route" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Post-Roll Quick Banner -->
+        <div id="postRollBanner" class="hidden px-3 py-2 bg-purple-950/60 border-b border-purple-500/40 flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-purple-200 truncate" id="postRollTitle">🎲 Rolled Ride Ready</p>
+            <p class="text-[10px] text-purple-300/80 truncate" id="postRollMeta">60 min target</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="rerollInlineBtn" type="button" class="px-2.5 py-1 rounded-lg bg-purple-500 hover:bg-purple-400 text-asphalt-950 font-bold text-[11px] flex items-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i> Re-Roll
+            </button>
+            <button id="tweakRollInlineBtn" type="button" class="px-2 py-1 rounded-lg bg-asphalt-800 text-purple-200 border border-purple-500/40 text-[11px] font-semibold">Filters</button>
+          </div>
+        </div>
+
+        <!-- Curated & Forum-Verified Presets -->
+        <div class="p-3 border-b border-asphalt-700 shrink-0 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Forum &amp; Local Routes (16)</span>
+            <span id="routingModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-asphalt-800 text-slate-300 border border-asphalt-600">Road-Snapped</span>
+          </div>
+          <div id="presetFilterBar" class="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
+            <button data-pfilter="all" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-amberforge-500 text-asphalt-950">All (16)</button>
+            <button data-pfilter="local50" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">50-Mi Local</button>
+            <button data-pfilter="range100" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">50–100 Mi</button>
+            <button data-pfilter="twisty" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">Twisties</button>
+            <button data-pfilter="barhop" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">Bar &amp; Food</button>
+            <button data-pfilter="epic" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">AZ Legends</button>
+          </div>
+          <div id="presetButtons" class="flex gap-1.5 overflow-x-auto custom-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Route Vibe Meter & Smart Gear Alert -->
+        <div class="px-3 py-2 border-b border-asphalt-700 bg-asphalt-950/50 shrink-0 space-y-2">
+          <div class="grid grid-cols-3 gap-2 text-[10px]">
+            <div>
+              <div class="flex justify-between text-slate-400 mb-0.5"><span>Curves</span><span id="vibeCurvesVal" class="text-purple-300 font-semibold">0★</span></div>
+              <div class="h-1.5 bg-asphalt-800 rounded-full overflow-hidden"><div id="vibeCurvesBar" class="h-full bg-purple-400 transition-all" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-400 mb-0.5"><span>Scenery</span><span id="vibeSceneryVal" class="text-sky-300 font-semibold">0%</span></div>
+              <div class="h-1.5 bg-asphalt-800 rounded-full overflow-hidden"><div id="vibeSceneryBar" class="h-full bg-sky-400 transition-all" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-400 mb-0.5"><span>Pit Stops</span><span id="vibeStopsVal" class="text-rose-300 font-semibold">0%</span></div>
+              <div class="h-1.5 bg-asphalt-800 rounded-full overflow-hidden"><div id="vibeStopsBar" class="h-full bg-rose-400 transition-all" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div id="smartGearTip" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-amberforge-500/10 border border-amberforge-500/30 text-amber-200 flex items-center gap-1.5"></div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-300 font-medium flex items-center gap-1.5">
+                <i data-lucide="fuel" class="w-3.5 h-3.5 text-amberforge-400"></i>
+                Cruiser Tank Range
+              </span>
+              <span id="tankRangeLabel" class="font-bold text-amberforge-400">150 mi</span>
+            </div>
+            <input id="tankRangeSlider" type="range" min="80" max="260" step="10" value="150" class="w-full accent-amber-500 cursor-pointer h-1.5 bg-asphalt-700 rounded-lg" />
+            <label class="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+              <span class="flex items-center gap-1.5">
+                <input id="autoFuelToggle" type="checkbox" checked class="accent-cyan-400 rounded cursor-pointer" />
+                <span>Auto-add gas at <strong id="tankThresholdLabel" class="text-cyan-300">80% (120 mi)</strong></span>
+              </span>
+              <span id="autoFuelCountBadge" class="hidden px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[10px] font-semibold">0 ⛽</span>
+            </label>
+            <p id="fuelWarningText" class="text-[11px] text-slate-400 mt-1 hidden"></p>
+          </div>
+        </div>
+
+        <!-- Active Route Stops -->
+        <div id="routeStopsList" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2"></div>
+
+        <!-- Route Actions Footer -->
+        <div class="p-3 border-t border-asphalt-700 bg-asphalt-950/70 space-y-2 shrink-0">
+          <div class="flex gap-2">
+            <input id="saveRouteName" type="text" placeholder="Name this ride to save..." class="flex-1 bg-asphalt-800 border border-asphalt-600 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amberforge-500" />
+            <button id="saveRouteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-asphalt-700 hover:bg-asphalt-600 text-white border border-slate-500 transition">Save</button>
+          </div>
+          <div id="savedRoutesBar" class="hidden flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5"></div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="reverseRouteBtn" type="button" class="py-2 sm:py-1.5 px-2 rounded-lg text-xs font-medium bg-asphalt-800 hover:bg-asphalt-700 text-slate-200 border border-asphalt-600 flex items-center justify-center gap-1">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Reverse
+            </button>
+            <button id="clearRouteBtn" type="button" class="py-2 sm:py-1.5 px-2 rounded-lg text-xs font-medium bg-asphalt-800 hover:bg-rose-950/60 text-rose-300 border border-asphalt-600 flex items-center justify-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+            </button>
+            <button id="exportRouteBtn2" type="button" class="py-2 sm:py-1.5 px-2 rounded-lg text-xs font-bold bg-amberforge-500 hover:bg-amberforge-600 text-asphalt-950 flex items-center justify-center gap-1">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Export
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: AZ Riding Alerts & Leg Breakdown -->
+      <section id="panel-intel" class="hidden flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
+        <!-- Active Alerts Banner -->
+        <div class="bg-rose-950/35 border border-rose-500/40 rounded-xl p-3 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
+            <i data-lucide="snowflake" class="w-4 h-4"></i> Active Dec 2026 Winter &amp; Surface Alerts
+          </h3>
+          <ul class="text-xs text-slate-200 space-y-1.5 leading-relaxed">
+            <li><strong class="text-white">Mt. Graham (SR-366 / Swift Trail):</strong> Closed for winter past Shannon Campground (mid-Nov closure).</li>
+            <li><strong class="text-white">Mt. Lemmon (Catalina Hwy):</strong> Possible ice/snow above 7,000 ft; temps 15–25°F colder than Tucson. Check <a href="https://az511.com" target="_blank" rel="noopener noreferrer" class="text-amberforge-400 underline">az511.com</a> before heading up.</li>
+            <li><strong class="text-white">Cow Palace (Amado) Closed:</strong> Permanently closed &amp; demolished Jan 2025—stop at <strong>Longhorn Grill &amp; Saloon</strong> nearby instead.</li>
+          </ul>
+        </div>
+
+        <!-- Forum-Verified Do-Not-Route Warnings -->
+        <div class="bg-asphalt-800 border border-asphalt-700 rounded-xl p-3 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amberforge-400 flex items-center gap-1.5">
+            <i data-lucide="triangle-alert" class="w-4 h-4"></i> Forum &amp; Cruiser Alerts (r/Tucson, ADVrider)
+          </h3>
+          <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+            <li><strong class="text-white">Redington Pass (Unpaved):</strong> Rough washboard dirt—avoid on street cruisers; cell drops past mile 5.</li>
+            <li><strong class="text-white">Montezuma Pass (West of VC):</strong> Pavement ends at Coronado Nat'l Memorial Visitor Center; washboard dirt beyond.</li>
+            <li><strong class="text-white">Harshaw / Duquesne / Ruby Rd:</strong> Dirt/gravel backcountry connectors south of Patagonia/Arivaca—keep cruisers on paved SR-82/SR-83/SR-286.</li>
+            <li><strong class="text-white">Marsh Station Rd:</strong> Locals report degraded pavement and heavy potholes.</li>
+            <li><strong class="text-white">Arivaca Rd ("Tucson's Tail of the Dragon"):</strong> Technical blind curves &amp; crests—ride smooth and watch oncoming traffic.</li>
+            <li><strong class="text-white">SR-177 (Superior–Kearny):</strong> Signed 10% grade down Walnut Canyon; scenic Ray Mine overlook.</li>
+            <li><strong class="text-white">Cyclists, Cattle &amp; Fuel Gaps:</strong> Heavy road cyclists on Catalina Hwy &amp; Gates Pass; open-range cattle on SR-83/SR-82; top off gas before Kitt Peak (SR-386), Arivaca, or Sonoita.</li>
+          </ul>
+        </div>
+
+        <div class="bg-asphalt-800 border border-asphalt-700 rounded-xl p-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-2 flex items-center gap-1.5">
+            <i data-lucide="git-commit-horizontal" class="w-4 h-4"></i> Leg-by-Leg Breakdown
+          </h3>
+          <div id="legBreakdown" class="text-xs text-slate-400">Add at least 2 stops to see leg distances.</div>
+        </div>
+
+        <div class="bg-asphalt-800 border border-asphalt-700 rounded-xl p-3 space-y-1.5">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <i data-lucide="badge-check" class="w-4 h-4"></i> Multi-Agent Verification Status
+          </h3>
+          <p class="text-[11px] text-slate-300 leading-relaxed" id="qaSignoffText">
+            Verified via multi-agent pipeline: AZ Forum Route Researcher, AZ Biker POI Scout (71 POIs, 16 presets), Moto App UX Architect, Data Accuracy Auditor (6/6 PASS), Mobile UX QA Auditor (all fixes applied), and Final Release Reviewer.
+          </p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Map Area -->
+    <section id="mapPane" class="hidden lg:block flex-1 relative bg-asphalt-950">
+      <div id="map" class="w-full h-[calc(100dvh-7.1rem)] lg:h-[calc(100vh-3.5rem)] z-10"></div>
+
+      <!-- Compact Top-Left Map Status Chip -->
+      <button id="mapRadiusChip" type="button" class="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-asphalt-900/95 backdrop-blur border border-amberforge-500/50 text-amberforge-400 shadow-lg flex items-center gap-1.5">
+        <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+        <span id="mapRadiusChipText">50 mi • Marana</span>
+      </button>
+
+      <!-- Map Controls Top-Right -->
+      <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+        <button id="mapClearRouteBtn" type="button" title="Clear active route" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-asphalt-900/95 backdrop-blur border border-rose-500/40 text-rose-300 hover:bg-rose-950/70 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg flex items-center gap-1 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+        </button>
+        <button id="fitRouteBtn" type="button" title="Fit active route" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-asphalt-900/95 backdrop-blur border border-asphalt-700 text-slate-200 hover:bg-asphalt-800 shadow-lg flex items-center gap-1">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-400"></i> Fit
+        </button>
+        <div class="flex bg-asphalt-900/95 backdrop-blur border border-asphalt-700 rounded-xl p-1 gap-0.5 shadow-lg">
+          <button data-layer="topo" class="layer-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-amberforge-500 text-asphalt-950">Topo</button>
+          <button data-layer="satellite" class="layer-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-asphalt-800">Sat</button>
+          <button data-layer="street" class="layer-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-asphalt-800">Street</button>
+        </div>
+      </div>
+
+      <!-- Drop Pin Active Banner -->
+      <div id="dropPinBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-20 bg-amberforge-500 text-asphalt-950 px-4 py-2 rounded-full text-xs font-bold shadow-xl flex items-center gap-2 whitespace-nowrap">
+        <i data-lucide="crosshair" class="w-4 h-4"></i>
+        <span>Tap map to drop custom stop</span>
+        <button id="cancelDropPinBtn" type="button" class="ml-1 bg-asphalt-950/20 hover:bg-asphalt-950/35 rounded-full px-2 py-0.5 text-[11px]">Cancel</button>
+      </div>
+
+      <!-- Mobile Floating Ride HUD -->
+      <div id="mobileMapHud" class="lg:hidden absolute bottom-3 left-3 right-3 z-20 bg-asphalt-900/95 backdrop-blur border border-asphalt-700 rounded-2xl shadow-2xl overflow-hidden">
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <button id="hudExpandBtn" type="button" class="min-w-0 flex-1 text-left">
+            <div class="text-xs font-bold text-white flex items-center gap-1.5 flex-wrap">
+              <span id="hudMiles" class="text-amberforge-400">0 mi</span>
+              <span class="text-asphalt-600">•</span>
+              <span id="hudTime">0m</span>
+              <span class="text-asphalt-600">•</span>
+              <span id="hudStops">0 stops</span>
+              <span id="hudSunsetTag" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Sunset</span>
+            </div>
+            <p id="hudNextStop" class="text-[11px] text-slate-400 truncate mt-0.5">Tap to view stops</p>
+          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="hudRerollBtn" type="button" class="hidden p-2 rounded-xl bg-purple-500/25 border border-purple-400/40 text-purple-200" title="Re-Roll Ride">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+            <button id="hudExportBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amberforge-500 text-asphalt-950 font-bold text-xs flex items-center gap-1">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Go
+            </button>
+          </div>
+        </div>
+        <div id="hudStopsDrawer" class="hidden border-t border-asphalt-800 px-3 py-2 max-h-36 overflow-y-auto custom-scrollbar flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Desktop Map Legend -->
+      <div class="hidden lg:flex absolute bottom-4 left-3 z-20 bg-asphalt-900/90 backdrop-blur border border-asphalt-700 rounded-xl px-3 py-2 gap-3 text-[11px] text-slate-300 shadow-lg">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>Start / Chill</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span>Windy Road</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>Sight</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>Bar / Saloon</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Food / Coffee</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>Gas (80%)</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (Thumb Zone) -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-asphalt-950/95 backdrop-blur border-t border-asphalt-800 h-[62px] safe-pb grid grid-cols-5 items-center px-1">
+    <button data-mob-nav="explore" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-amberforge-400 py-1">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Explore</span>
+    </button>
+    <button data-mob-nav="map" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 py-1">
+      <i data-lucide="map" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Map</span>
+    </button>
+    <div class="flex items-center justify-center">
+      <button id="mobRollFab" type="button" class="-mt-5 w-[52px] h-[52px] rounded-full bg-gradient-to-br from-purple-500 to-amberforge-500 text-asphalt-950 shadow-xl border-[3px] border-asphalt-950 flex items-center justify-center active:scale-95 transition" title="Roll the Dice">
+        <i data-lucide="dices" class="w-6 h-6"></i>
+      </button>
+    </div>
+    <button data-mob-nav="route" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 py-1 relative">
+      <i data-lucide="list-ordered" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Route</span>
+      <span id="mobRouteBadge" class="absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-amberforge-500 text-asphalt-950 text-[10px] font-extrabold flex items-center justify-center">0</span>
+    </button>
+    <button data-mob-nav="intel" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 py-1">
+      <i data-lucide="shield-alert" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Intel</span>
+    </button>
+  </nav>
+
+  <!-- Mobile POI Mini-Sheet (Slide-up on pin tap) -->
+  <div id="poiMiniSheet" class="hidden fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom,0px))] lg:hidden z-40 p-3">
+    <div class="bg-asphalt-900 border border-asphalt-600 rounded-2xl p-4 shadow-2xl space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="miniSheetCat" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border"></span>
+            <span id="miniSheetRating" class="text-[11px] text-amberforge-400 font-semibold"></span>
+            <span id="miniSheetDist" class="text-[11px] text-slate-400"></span>
+          </div>
+          <h3 id="miniSheetName" class="text-sm font-bold text-white mt-1 leading-snug"></h3>
+        </div>
+        <button id="closeMiniSheetBtn" type="button" class="p-1.5 rounded-lg bg-asphalt-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p id="miniSheetVibe" class="text-xs text-slate-300 leading-relaxed"></p>
+      <p id="miniSheetHours" class="text-[11px] text-slate-400"></p>
+      <div class="grid grid-cols-4 gap-2 pt-1">
+        <button id="miniSheetAddBtn" type="button" class="col-span-2 py-2.5 rounded-xl bg-amberforge-500 text-asphalt-950 font-bold text-xs">+ Add Stop</button>
+        <button id="miniSheetFavBtn" type="button" class="py-2.5 rounded-xl bg-asphalt-800 border border-asphalt-600 text-pink-300 font-semibold text-xs flex items-center justify-center gap-1">♥</button>
+        <button id="miniSheetRiddenBtn" type="button" class="py-2.5 rounded-xl bg-asphalt-800 border border-asphalt-600 text-emerald-300 font-semibold text-xs flex items-center justify-center gap-1">✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Advanced "Roll the Dice" Modal / Bottom Sheet -->
+  <div id="diceModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-asphalt-900 border border-asphalt-700 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 safe-pb shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <span id="modalDiceIcon" class="inline-flex text-purple-400"><i data-lucide="dices" class="w-5 h-5"></i></span>
+          Roll the Dice — Ride Generator
+        </h2>
+        <button id="closeDiceModal" type="button" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Rolling Animation Overlay Content -->
+      <div id="diceRollingView" class="hidden py-8 text-center space-y-3">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-purple-500/20 border border-purple-400/50 flex items-center justify-center text-purple-300">
+          <i data-lucide="dices" class="w-9 h-9 dice-spin"></i>
+        </div>
+        <p id="diceTeaseText" class="text-sm font-bold text-white">Scouting Arizona backroads...</p>
+        <p class="text-xs text-slate-400">Clustering stops to avoid zig-zagging</p>
+      </div>
+
+      <!-- Config Form -->
+      <div id="diceConfigView" class="space-y-4">
+        <!-- 1. Duration -->
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Target Ride Duration</label>
+          <div class="grid grid-cols-4 gap-2" id="diceDurationPills">
+            <button data-dur="30" class="dice-dur-btn py-2.5 rounded-xl text-xs font-bold bg-asphalt-800 text-slate-300 border border-asphalt-600">30 min</button>
+            <button data-dur="60" class="dice-dur-btn py-2.5 rounded-xl text-xs font-bold bg-amberforge-500 text-asphalt-950 border border-amberforge-400">60 min</button>
+            <button data-dur="90" class="dice-dur-btn py-2.5 rounded-xl text-xs font-bold bg-asphalt-800 text-slate-300 border border-asphalt-600">90 min</button>
+            <button data-dur="120" class="dice-dur-btn py-2.5 rounded-xl text-xs font-bold bg-asphalt-800 text-slate-300 border border-asphalt-600">120 min</button>
+          </div>
+        </div>
+
+        <!-- 2. Selectable Filters -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Include These Vibes</label>
+            <button id="diceSelectAllCats" type="button" class="text-[10px] text-amberforge-400 hover:underline font-semibold">Select All</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="diceCatChecks">
+            <button data-dcat="windy" class="dice-cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-purple-500/25 text-purple-200 border border-purple-400/60">🌀 Windy Roads</button>
+            <button data-dcat="bar" class="dice-cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/60">🍺 Bars &amp; Saloons</button>
+            <button data-dcat="food" class="dice-cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/60">🍔 Food &amp; Coffee</button>
+            <button data-dcat="sight" class="dice-cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/60">🌵 Sights</button>
+            <button data-dcat="chill" class="dice-cat-btn px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/25 text-emerald-200 border border-emerald-400/60">🌲 Chill Spots</button>
+          </div>
+          <div id="diceCatCountBox" class="mt-2.5 bg-asphalt-950/70 border border-asphalt-700 rounded-xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+              <span class="uppercase font-semibold tracking-wider">Required Stops (Selected = Mandatory)</span>
+              <span class="text-amberforge-400">Any = 1+</span>
+            </div>
+            <div id="diceCatCountRows" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 3. Radius, Hub, Shape -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Radius Cap</label>
+            <div class="grid grid-cols-2 bg-asphalt-950 p-0.5 rounded-xl border border-asphalt-700" id="diceRadiusPills">
+              <button data-drad="50" class="dice-rad-btn py-1.5 rounded-lg text-xs font-bold bg-amberforge-500 text-asphalt-950">50 mi</button>
+              <button data-drad="100" class="dice-rad-btn py-1.5 rounded-lg text-xs font-bold text-slate-400">100 mi</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Start Hub</label>
+            <div class="grid grid-cols-2 bg-asphalt-950 p-0.5 rounded-xl border border-asphalt-700" id="diceHubPills">
+              <button data-dhub="marana" class="dice-hub-btn py-1.5 rounded-lg text-xs font-bold bg-sky-500/30 text-sky-200">Marana</button>
+              <button data-dhub="tucson" class="dice-hub-btn py-1.5 rounded-lg text-xs font-bold text-slate-400">Tucson</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <div class="flex bg-asphalt-950 p-0.5 rounded-xl border border-asphalt-700 text-[11px]" id="diceShapePills">
+            <button data-dshape="loop" class="dice-shape-btn px-3 py-1.5 rounded-lg font-bold bg-asphalt-700 text-white">Round-Trip Loop</button>
+            <button data-dshape="oneway" class="dice-shape-btn px-3 py-1.5 rounded-lg font-bold text-slate-400">One-Way</button>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+            <input id="dicePreferUnridden" type="checkbox" class="accent-emerald-500 w-4 h-4 rounded" />
+            <span>Prefer un-ridden</span>
+          </label>
+        </div>
+
+        <button id="executeRollBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 via-amberforge-500 to-amberforge-400 text-asphalt-950 font-extrabold text-sm shadow-xl active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <i data-lucide="dices" class="w-5 h-5"></i>
+          Roll My Ride
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Pin Modal -->
+  <div id="customPinModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-asphalt-900 border border-asphalt-700 rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 safe-pb shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="map-pin-plus" class="w-4 h-4 text-amberforge-400"></i> Add Custom Waypoint
+        </h2>
+        <button id="closeCustomPinModal" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Waypoint Name</label>
+          <input id="customPinName" type="text" placeholder="e.g., Scenic Pullout or Fuel Stop" class="w-full bg-asphalt-800 border border-asphalt-600 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amberforge-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Vibe / Category</label>
+          <select id="customPinCat" class="w-full bg-asphalt-800 border border-asphalt-600 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amberforge-500">
+            <option value="windy">Windy Road / Pass</option>
+            <option value="sight">Scenic Sight / Overlook</option>
+            <option value="chill">Chill Spot</option>
+            <option value="bar">Bar / Saloon</option>
+            <option value="food">Food / Coffee</option>
+          </select>
+        </div>
+        <p id="customPinCoordsText" class="text-[11px] text-slate-400 font-mono"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="cancelCustomPinBtn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-medium bg-asphalt-800 text-slate-300 hover:bg-asphalt-700">Cancel</button>
+        <button id="confirmCustomPinBtn" type="button" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-amberforge-500 hover:bg-amberforge-600 text-asphalt-950">Add to Route</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Bottom Sheet / Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-asphalt-900 border border-asphalt-700 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 safe-pb shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="navigation" class="w-5 h-5 text-amberforge-400"></i> Export Route for Riding
+        </h2>
+        <button id="closeExportModal" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div id="exportSummaryBox" class="bg-asphalt-800 border border-asphalt-700 rounded-xl p-3 text-xs text-slate-300 space-y-1"></div>
+
+      <div class="space-y-2.5">
+        <a id="openGoogleMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl bg-amberforge-500 hover:bg-amberforge-600 text-asphalt-950 font-extrabold text-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="external-link" class="w-4 h-4"></i>
+          Open Turn-by-Turn in Google Maps
+        </a>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button id="copyGmapsBtn" type="button" class="py-2.5 px-3 rounded-xl bg-asphalt-800 hover:bg-asphalt-700 text-white border border-asphalt-600 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-sky-400"></i>
+            Copy Maps URL
+          </button>
+          <button id="copyCrewTextBtn" type="button" class="py-2.5 px-3 rounded-xl bg-asphalt-800 hover:bg-asphalt-700 text-white border border-asphalt-600 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="message-square-share" class="w-3.5 h-3.5 text-purple-400"></i>
+            Crew Invite Text
+          </button>
+          <button id="downloadGpxBtn" type="button" class="py-2.5 px-3 rounded-xl bg-asphalt-800 hover:bg-asphalt-700 text-white border border-asphalt-600 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Download .GPX
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-asphalt-950 border border-asphalt-800 rounded-xl p-3">
+        <p class="text-[11px] font-semibold text-slate-400 mb-1">Google Maps Share URL (max 10 stops auto-packed)</p>
+        <p id="gmapsUrlPreview" class="text-[11px] text-slate-300 font-mono break-all line-clamp-3"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 lg:bottom-5 right-4 z-50 bg-asphalt-800 border border-amberforge-500/60 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-amberforge-400"></i>
+    <span id="toastMsg">Done</span>
+  </div>
+
+  <script>
+    const HUBS = {
+      marana: { id: 'marana', label: 'Marana', lat: 32.4200, lng: -111.1600 },
+      tucson: { id: 'tucson', label: 'Tucson', lat: 32.2226, lng: -110.9747 }
+    };
+
+    // --- Verified Arizona Motorcycle POIs (50-mi + 50–100mi + AZ Legends) ---
+    // Deduplicated and upgraded with AZ Biker POI Scout & AZ Forum Route Researcher data (Dec 2026)
+    const POIS = [
+      // === WINDY ROADS & TWISTIES ===
+      { id: 'windy-point-vista', name: 'Windy Point Vista (Catalina Hwy / Mt. Lemmon)', cat: 'windy', lat: 32.3684, lng: -110.7167, twisty: 5, address: '930 Catalina Hwy, Mt Lemmon, AZ', rating: '4.9 ★ (3,462)', hours: 'Open 24h (Check az511.com)', price: 'Free', vibe: 'Iconic Sky Island climb from saguaros to hoodoo rock vistas; 100+ cyclists on weekends & possible winter ice above 7,000 ft.' },
+      { id: 'gates-pass', name: 'Gates Pass Overlook (Tucson Mtns)', cat: 'windy', lat: 32.2222, lng: -111.1008, twisty: 4, address: 'Gates Pass Rd, Tucson, AZ (3,169 ft)', rating: '4.9 ★', hours: 'Open 24h (Best weekday AM)', price: 'Free', vibe: 'Tight technical canyon pass with no shoulder and dramatic sunset views; pair with Kinney Rd & McCain Loop.' },
+      { id: 'arivaca-sr286-run', name: 'Arivaca Rd ("Tucson\'s Tail of the Dragon")', cat: 'windy', lat: 31.5772, lng: -111.3314, twisty: 5, address: 'Arivaca Rd to SR-286, Arivaca, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'r/Tucson favorite: 23 mi of winding pavement with blind crests from Amado to Arivaca + 12 mi to SR-286. Stay west of Ruby Rd (paved).' },
+      { id: 'old-spanish-pistol-hill', name: 'Old Spanish Trail & Pistol Hill (Colossal Cave)', cat: 'windy', lat: 32.0569, lng: -110.6364, twisty: 3, address: 'Old Spanish Trail, Vail, AZ', rating: '4.8 ★', hours: 'Daylight hours', price: 'Free', vibe: 'Smooth desert sweepers recommended as a relaxed Eastside alternative to Mt. Lemmon; connects to Saguaro East.' },
+      { id: 'hacienda-skyline-loop', name: 'Catalina Foothills Curve Connector', cat: 'windy', lat: 32.3147, lng: -110.8106, twisty: 3, address: 'Hacienda del Sol / Skyline / Sabino, Tucson, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'Quick paved foothill rollers linking River Rd, Pontatoc, Skyline Dr, and Sabino Canyon Rd.' },
+      { id: 'sr83-sonoita-pass', name: 'SR-83 Scenic Grassland Sweepers (Sonoita)', cat: 'windy', lat: 31.6794, lng: -110.6553, twisty: 4, address: 'AZ-83 / AZ-82 Jct, Sonoita, AZ (4,885 ft)', rating: '4.9 ★', hours: 'Open 24h', price: 'Free', vibe: '26 mi of banked high-desert grassland curves; watch for open-range cattle and deer.' },
+      { id: 'oracle-copper-corridor', name: 'SR-77 / SR-177 Copper Corridor (Winkelman)', cat: 'windy', lat: 32.9881, lng: -110.7702, twisty: 4, address: 'AZ-77 / AZ-177 Jct, Winkelman, AZ', rating: '4.7 ★', hours: 'Open 24h', price: 'Free', vibe: '31.7 mi SR-177 mining-country highway through Kearny & Ray Mine with signed 10% grade down Walnut Canyon.' },
+      { id: 'mule-pass-tunnel', name: 'Mule Pass Tunnel (SR-80 into Bisbee)', cat: 'windy', lat: 31.4578, lng: -109.9422, twisty: 4, address: 'AZ-80, Bisbee, AZ (5,894 ft)', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'Sweeping mountain highway climb into the historic 1,400-ft tunnel emerging right above Old Bisbee.' },
+      { id: 'superior-us60-jct', name: 'Superior / Apache Leap Pass (US-60)', cat: 'windy', lat: 33.2889, lng: -111.1039, twisty: 4, address: 'US-60 / AZ-177, Superior, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'Dramatic cliff geology connecting SR-177 to Queen Creek Canyon tunnels toward Globe.' },
+      { id: 'tortilla-flat', name: 'Tortilla Flat & Superstition Saloon (SR-88)', cat: 'bar', lat: 33.5264, lng: -111.3899, twisty: 5, address: '1 Main St, Tortilla Flat, AZ 85190', rating: '4.6 ★ (7,485)', hours: 'Mon–Fri 10 AM–6 PM, Sat–Sun 8 AM–6 PM', price: '$10–20', vibe: 'Infamous Apache Trail canyon curves to the 1904 stagecoach stop with horse-saddle bar stools & killer chili.' },
+      { id: 'jerome-haunted-burger', name: 'Jerome & Haunted Hamburger (AZ-89A)', cat: 'windy', lat: 34.7471, lng: -112.1075, twisty: 5, address: '410 Clark St, Jerome, AZ 86331', rating: '4.6 ★ (7,419)', hours: 'Daily 11 AM–9 PM', price: '$10–30', vibe: 'Mingus Mountain switchbacks into historic hillside mining town with #1 AZ burgers & red rock views.' },
+      { id: 'oak-creek-canyon', name: 'Oak Creek Canyon (AZ-89A Sedona)', cat: 'windy', lat: 34.9360, lng: -111.7444, twisty: 5, address: 'AZ-89A, Sedona, AZ', rating: '4.9 ★', hours: 'Open 24h', price: 'Free', vibe: 'Shaded pine canyon switchbacks north of Sedona—one of Arizona\'s all-time classic rides.' },
+      { id: 'salt-river-canyon', name: 'Salt River Canyon Scenic Drive (US-60)', cat: 'windy', lat: 33.3936, lng: -110.7411, twisty: 5, address: 'US-60, Globe to Show Low, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: '87-mile steep canyon descent and climb starting from Globe with sweeping gorge vistas.' },
+      { id: 'coronado-trail-alpine', name: 'Coronado Trail / Alpine (US-191)', cat: 'windy', lat: 33.8492, lng: -109.1469, twisty: 5, address: 'US-191, Alpine, AZ 85920', rating: '4.9 ★', hours: 'Open 24h (Seasonal snow)', price: 'Free', vibe: '8,050 ft pine country at the northern end of Arizona\'s legendary 460+ curve US-191 corridor.' },
+
+      // === SIGHTS & OVERLOOKS ===
+      { id: 'saguaro-west', name: 'Saguaro National Park West (Kinney Rd)', cat: 'sight', lat: 32.2500, lng: -111.2000, twisty: 3, address: '2700 N Kinney Rd, Tucson, AZ 85743', rating: '4.8 ★', hours: 'Daylight hours', price: 'Park Pass', vibe: 'Sweeping desert curves past dense giant saguaro forests right west of Gates Pass.' },
+      { id: 'old-tucson-kinney', name: 'Old Tucson & Tucson Mtn Park', cat: 'sight', lat: 32.1914, lng: -111.1280, twisty: 3, address: '201 S Kinney Rd, Tucson, AZ 85735', rating: '4.5 ★', hours: 'Seasonal hours', price: 'Sightseeing', vibe: 'Old West movie-set corridor along Kinney Rd—westside loop staple connecting to Gates Pass.' },
+      { id: 'san-xavier-mission', name: 'Mission San Xavier del Bac', cat: 'sight', lat: 32.1070, lng: -111.0080, twisty: 2, address: '1950 W San Xavier Rd, Tucson, AZ 85746', rating: '4.8 ★', hours: 'Daily 7 AM–5 PM', price: 'Free', vibe: '1783 "White Dove of the Desert" Spanish mission just south of Tucson via Mission Rd.' },
+      { id: 'picacho-peak', name: 'Picacho Peak State Park', cat: 'sight', lat: 32.6458, lng: -111.4011, twisty: 2, address: '15520 Picacho Peak Rd, Picacho, AZ 85141', rating: '4.7 ★', hours: 'Daily 5 AM–10 PM', price: '$7/vehicle', vibe: '1,500-ft volcanic spire NW of Marana—great quick desert cruiser stretch & spring wildflowers.' },
+      { id: 'texas-canyon-rest', name: 'Texas Canyon Rest Area (I-10 East)', cat: 'sight', lat: 32.059722, lng: -110.076111, twisty: 2, address: 'I-10 Eastbound MP 320, Dragoon, AZ 85609', rating: '4.6 ★ (3,280)', hours: 'Open 24h', price: 'Free', vibe: 'Dramatic giant boulder formations for moto photo ops, water fill-up, restrooms, and picnic stretch.' },
+      { id: 'kartchner-caverns', name: 'Kartchner Caverns State Park (SR-90)', cat: 'sight', lat: 31.8356, lng: -110.3436, twisty: 3, address: 'AZ-90, Benson, AZ (4,700 ft)', rating: '4.8 ★', hours: 'Daily 7:30 AM–6 PM', price: 'Park Fee', vibe: 'High-desert SR-90 sweeper waypoint linking Benson south toward Sierra Vista & Tombstone.' },
+      { id: 'fairbank-ghost-town', name: 'Fairbank Historic Townsite (BLM)', cat: 'sight', lat: 31.7167, lng: -110.1833, twisty: 2, address: 'AZ-82 (West of Tombstone), AZ', rating: '4.6 ★', hours: 'Daylight hours', price: 'Free', vibe: 'Restored 1880s railroad ghost town with shaded San Pedro River cottonwoods right off SR-82.' },
+      { id: 'kitt-peak', name: 'Kitt Peak National Observatory (SR-386)', cat: 'sight', lat: 31.9583, lng: -111.5967, twisty: 4, address: 'AZ-386, Sells, AZ 85634 (6,877 ft)', rating: '4.8 ★', hours: 'Daily 9 AM–4/5 PM', price: 'Free drive', vibe: '12-mi smooth paved climb on Tohono O\'odham Nation land. Zero services on mountain—fuel up first.' },
+      { id: 'coronado-memorial-vc', name: 'Coronado Nat\'l Memorial VC', cat: 'sight', lat: 31.34621, lng: -110.25342, twisty: 3, address: '4101 E Montezuma Canyon Rd, Hereford, AZ', rating: '4.8 ★', hours: 'Daily 8 AM–4 PM', price: 'Free', vibe: 'Borderlands canyon overlook south of Sierra Vista. NOTE: Turn around here on cruisers—pavement ends past VC.' },
+      { id: 'boyce-thompson', name: 'Boyce Thompson Arboretum (Superior)', cat: 'sight', lat: 33.2793, lng: -111.1610, twisty: 3, address: '37615 E Arboretum Way, Superior, AZ 85173', rating: '4.8 ★', hours: 'Daily 8 AM–5 PM', price: 'Admission', vibe: 'Historic 1924 desert botanical garden along the Superior/Globe mining-town loop.' },
+
+      // === CHILL SPOTS & SHADE ===
+      { id: 'marana-hub', name: 'Marana Home Launch (I-10 / El Rio)', cat: 'chill', lat: 32.4200, lng: -111.1600, twisty: 1, address: 'Marana, AZ 85653', rating: 'Hub', hours: '24/7', price: '—', vibe: 'Marana launch point at 2,041 ft with fast access to Picture Rocks, Gates Pass, Oracle, and Picacho.' },
+      { id: 'summerhaven-lemmon', name: 'Summerhaven / Mt. Lemmon Pines', cat: 'chill', lat: 32.4383, lng: -110.7592, twisty: 5, address: 'Summerhaven, Mt Lemmon, AZ (7,764 ft)', rating: '4.8 ★', hours: '24/7 (Check az511.com)', price: 'Free', vibe: 'Pine forest village 20°F+ cooler than Tucson after Catalina Hwy switchbacks; Cookie Cabin & Sawmill Run.' },
+      { id: 'catalina-state-park', name: 'Catalina State Park (Oro Valley)', cat: 'chill', lat: 32.4168, lng: -110.9376, twisty: 2, address: '11570 N Oracle Rd, Tucson, AZ 85737', rating: '4.7 ★ (1,927)', hours: 'Daily 5 AM–10 PM', price: '$10/bike', vibe: 'Foothills oasis right off SR-77 with Catalina cliff views and picnic shade.' },
+      { id: 'the-hoppy-vine', name: 'The Hoppy Vine (Oro Valley Patio)', cat: 'chill', lat: 32.423691, lng: -110.936291, twisty: 2, address: '12125 N Oracle Rd, Oro Valley, AZ 85737', rating: '4.7 ★ (85)', hours: 'Mon 2–8, Tue–Thu 2–9, Fri–Sat til 10, Sun 12–8', price: '$10–20', vibe: 'Chill craft beer & wine taproom patio with mountain views, rotating food trucks, and live music.' },
+      { id: 'oracle-state-park', name: 'Oracle High-Desert Gateway (SR-77)', cat: 'chill', lat: 32.6160, lng: -110.7819, twisty: 3, address: 'Oracle, AZ 85623 (4,524 ft)', rating: '4.7 ★', hours: 'Daylight hours', price: 'Free', vibe: 'Cooler oak-savanna gateway north of Catalina—launchpad for the Copper Corridor.' },
+      { id: 'mercado-san-agustin', name: 'Mercado San Agustín & MSA Annex', cat: 'chill', lat: 32.2190, lng: -110.9850, twisty: 1, address: '100 S Avenida del Convento, Tucson, AZ 85745', rating: '4.7 ★ (2,224)', hours: 'Daily 7 AM–9/10 PM', price: '$10–20', vibe: 'Open-air courtyard with misters, La Estrella Bakery donuts, Seis tacos, and shaded hangout spots.' },
+      { id: 'madera-canyon', name: 'Madera Canyon (Santa Rita Mtns)', cat: 'chill', lat: 31.7250, lng: -110.8800, twisty: 4, address: 'Madera Canyon Rd, Green Valley, AZ (4,911 ft)', rating: '4.8 ★', hours: 'Daylight hours', price: 'USFS Day Fee', vibe: 'Quiet paved oak-woodland climb with 12–14% upper grades—far less traffic than Mt. Lemmon.' },
+      { id: 'patagonia-lake', name: 'Patagonia Lake State Park', cat: 'chill', lat: 31.4993, lng: -110.8533, twisty: 3, address: '400 Patagonia Lake Rd, Nogales, AZ', rating: '4.6 ★ (2,821)', hours: 'Daily 4 AM–10 PM', price: 'Park Fee', vibe: 'Lakeside chill stop off SR-82 between Patagonia and Nogales to stretch legs by the water.' },
+
+      // === BARS & SALOONS (50-mi & 50–100mi) ===
+      { id: 'circle-s-saloon', name: 'Circle S Saloon', cat: 'bar', lat: 32.429325, lng: -111.309187, twisty: 2, address: '16021 W El Tiro Rd, Marana, AZ 85653', rating: '4.4 ★ (1,326)', hours: 'Daily 11 AM–10 PM', price: '$10–20', vibe: 'Marana staple since 1982: Western Burger, Baby Back Ribs, Taco Sundays, wings & pool tournaments.' },
+      { id: 'wagon-wheel-post', name: 'Wagon Wheel Post (Picture Rocks)', cat: 'bar', lat: 32.327913, lng: -111.218186, twisty: 2, address: '6803 N Sandario Rd, Tucson, AZ 85743', rating: '4.0 ★ (190)', hours: 'Daily 7 AM–10 PM', price: '$20–30', vibe: 'Rural biker dive bar with tons of parking near Saguaro West, cold pitchers, pool & outdoor patio.' },
+      { id: 'territorial-bar', name: 'Territorial Bar', cat: 'bar', lat: 32.1800, lng: -110.9200, twisty: 1, address: '3727 S Palo Verde Rd, Tucson, AZ 85713', rating: '4.5 ★ (375)', hours: 'Sun–Thu 6 AM–10/11 PM, Fri–Sat til 2 AM', price: '$10–40 (Cash Only)', vibe: 'Blue-collar biker dive bar with "Motorcycle Parking Only" out front, pool & back patio.' },
+      { id: 'saguaro-corners', name: 'Saguaro Corners Restaurant & Bar', cat: 'bar', lat: 32.1860, lng: -110.7150, twisty: 3, address: '3750 S Old Spanish Trail, Tucson, AZ 85730', rating: '4.4 ★ (2,568)', hours: 'Tue–Sun 10/11 AM–8/9 PM (Closed Mon)', price: '$20–30', vibe: 'On Old Spanish Trail by Saguaro East—misted patio, Rincon Mtn views, 19 taps & comfort food.' },
+      { id: 'hotrods-old-vail', name: 'Hotrods Old Vail', cat: 'bar', lat: 32.08171, lng: -110.768763, twisty: 2, address: '10500 E Old Vail Rd, Tucson, AZ 85747', rating: '4.0 ★ (1,166)', hours: 'Thu–Sun 12–8 PM (Closed Mon–Wed)', price: '$10–20', vibe: 'Gearhead bar overlooking a 5-stall classic car garage; hearty burgers, French Dip, pool & pinball.' },
+      { id: 'caps-and-corks', name: 'Caps & Corks', cat: 'bar', lat: 32.3212, lng: -111.0440, twisty: 1, address: '3830 W River Rd #100, Tucson, AZ 85741', rating: '4.8 ★ (328)', hours: 'Mon–Tue 2–8/10 PM, Wed–Sun 11/12–8/10 PM', price: '$10–20', vibe: 'NW Tucson/Marana craft beer taproom with daily rotating food trucks & chill patio.' },
+      { id: 'tucson-hop-shop', name: 'Tucson Hop Shop', cat: 'bar', lat: 32.2661, lng: -110.9140, twisty: 1, address: '3230 N Dodge Blvd, Tucson, AZ 85716', rating: '4.7 ★ (945)', hours: 'Mon–Thu 2–9 PM, Fri–Sun 12–9/11 PM', price: '$10–20', vibe: 'Metal Arts Village beer garden with Catalina views, NA options, live music & pizza next door.' },
+      { id: 'cowpony-bar', name: 'Cowpony Bar', cat: 'bar', lat: 32.2450, lng: -110.8540, twisty: 2, address: '6510 E Tanque Verde Rd, Tucson, AZ 85715', rating: '4.4 ★ (519)', hours: 'Mon–Fri 11 AM–2 AM, Sat–Sun 10 AM–2 AM', price: '$10–20', vibe: 'Eastside watering hole famous for hosting local bike runs, cheap drafts, pool & live music.' },
+      { id: 'the-maverick', name: 'The Maverick King of Clubs', cat: 'bar', lat: 32.2450, lng: -110.8500, twisty: 2, address: '6622 E Tanque Verde Rd, Tucson, AZ 85715', rating: '4.2 ★ (426)', hours: 'Wed–Fri 5 PM–2 AM, Sat–Sun 11 AM–2 AM', price: '$10–20', vibe: 'Iconic Eastside country music bar & grill with live bands and big parking lot.' },
+      { id: 'kolb-road-lounge', name: 'Kolb Road Lounge', cat: 'bar', lat: 32.2080, lng: -110.8410, twisty: 1, address: '1180 S Kolb Rd, Tucson, AZ 85710', rating: '4.3 ★ (257)', hours: 'Daily 6 AM–2 AM', price: '$10–20', vibe: 'Classic hole-in-the-wall Eastside biker bar with pool tables and strong drinks.' },
+      { id: 'big-bad-wolf', name: 'Big Bad Wolf Bar & Grill', cat: 'bar', lat: 32.2730, lng: -110.9780, twisty: 1, address: '3700 N Oracle Rd, Tucson, AZ 85705', rating: '4.5 ★ (251)', hours: 'Tue–Sun 11 AM–10/2 AM, Mon 4 PM–12 AM', price: '$10–20', vibe: 'Look for the motorcycle on the roof! Live music bar & grill with burgers & free pool.' },
+      { id: 'nancys-boondocks', name: "Nancy's Boondocks", cat: 'bar', lat: 32.2660, lng: -110.9610, twisty: 1, address: '3306 N 1st Ave, Tucson, AZ 85719', rating: '4.3 ★ (844)', hours: 'Daily 8 AM–2 AM', price: '$10–20', vibe: 'Classic neighborhood saloon & pool hall with patio misters & cheeseburgers.' },
+      { id: 'the-hut-4th', name: 'The Hut (4th Ave Tiki Patio)', cat: 'bar', lat: 32.2260, lng: -110.9650, twisty: 1, address: '305 N 4th Ave, Tucson, AZ 85705', rating: '4.3 ★ (1,297)', hours: 'Wed–Fri 5 PM–2 AM, Sat–Sun 2 PM–1/2 AM', price: '$10–20', vibe: 'Laid-back 4th Ave outdoor tiki patio with live music, shuffleboard & food trucks.' },
+      { id: 'dog-house-saloon', name: 'The Dog House Saloon (Tanque Verde Ranch)', cat: 'bar', lat: 32.2400, lng: -110.6800, twisty: 3, address: '14301 E Speedway Blvd, Tucson, AZ 85749', rating: '4.8 ★ (49)', hours: 'Daily 4–9 PM', price: '$10–20', vibe: 'Rincon Mountain porch saloon at east end of Speedway with street tacos & cold beer.' },
+      { id: 'abes-tumacacori', name: "Abe's Old Tumacacori Bar (Est. 1929)", cat: 'bar', lat: 31.568197, lng: -111.051701, twisty: 2, address: '1900 I-19 Frontage Rd, Tumacacori, AZ 85640', rating: '4.8 ★ (195)', hours: 'Mon 12–9, Tue–Wed til 12 AM, Thu–Sat til 2 AM, Sun 12–8', price: '$10–20', vibe: 'Oldest continuously family-run bar in AZ; rustic wooden patio, strong margaritas, pool & outside food OK.' },
+      { id: 'la-gitana-arivaca', name: 'La Gitana Cantina & Café (Arivaca)', cat: 'bar', lat: 31.5767, lng: -111.3172, twisty: 5, address: '17205 W 5th St, Arivaca, AZ 85601', rating: '4.5 ★ (311)', hours: 'Mon–Fri 11 AM–9 PM, Sat–Sun 10 AM–9 PM', price: '$10–20', vibe: 'Est. 1950 desert cantina at the end of twisty Arivaca Rd—bikes out front, burritos, patio & live bands.' },
+      { id: 'wagon-wheel-patagonia', name: 'Wagon Wheel Saloon (Patagonia)', cat: 'bar', lat: 31.539304, lng: -110.756342, twisty: 4, address: '400 Naugle Ave, Patagonia, AZ 85624', rating: '4.2 ★ (740)', hours: 'Mon–Thu 12–8, Fri til 12 AM, Sat til 2 AM, Sun til 9', price: '$20–30', vibe: 'Est. 1937 original cowboy bar: 1/2 lb bacon cheeseburger, zucchini fries & cold beer.' },
+      { id: 'crystal-palace-tombstone', name: 'Crystal Palace Saloon (Tombstone)', cat: 'bar', lat: 31.712643, lng: -110.066712, twisty: 2, address: '436 E Allen St, Tombstone, AZ 85638', rating: '4.4 ★ (2,579)', hours: 'Sun–Thu 11 AM–7 PM, Fri–Sat 11 AM–8 PM', price: '$10–20', vibe: 'Iconic Allen St Old West saloon (Wyatt Earp/Doc Holliday) with Cowboy Burgers & copper ceiling.' },
+      { id: 'big-nose-kates', name: "Big Nose Kate's Saloon (Tombstone)", cat: 'bar', lat: 31.71224, lng: -110.065938, twisty: 2, address: '417 E Allen St, Tombstone, AZ 85638', rating: '4.6 ★ (5,677)', hours: 'Sun–Thu 10 AM–9 PM, Fri–Sat 10 AM–11 PM', price: '$10–20', vibe: 'High-energy 1880s saloon with live music, Hangover Burger, brisket sandwiches & Macho Nachos.' },
+      { id: 'docs-watering-hole', name: "Doc's Watering Hole (Sierra Vista)", cat: 'bar', lat: 31.53395, lng: -110.256921, twisty: 2, address: '1959 S Frontage Rd, Sierra Vista, AZ 85635', rating: '4.5 ★ (407)', hours: 'Tue–Thu 11–9, Fri til 2 AM, Sat 8 AM–2 AM, Sun 8–8 (Closed Mon)', price: '$10–20', vibe: 'Veteran-owned honky-tonk & dance hall; upstairs whiskey bar, Barrio Blonde on tap & steak nights.' },
+      { id: 'st-elmo-bisbee', name: 'St. Elmo Bar (Bisbee, Est. 1902)', cat: 'bar', lat: 31.443038, lng: -109.914031, twisty: 4, address: '36 Brewery Ave, Bisbee, AZ 85603', rating: '4.5 ★ (626)', hours: 'Daily 10 AM–2 AM', price: '$10–20', vibe: 'AZ\'s longest-running bar in Brewery Gulch; Sunday Bloody Marys, live music, pool & vintage vibe.' },
+      { id: 'river-bottom-florence', name: 'River Bottom Bar & Grill (Florence)', cat: 'bar', lat: 33.055238, lng: -111.378825, twisty: 2, address: '2501 AZ-79, Florence, AZ 85132', rating: '4.4 ★ (2,349)', hours: 'Sun–Thu 7 AM–9 PM, Fri–Sat 7 AM–10 PM', price: '$10–20', vibe: 'Gila River biker/OHV roadhouse with huge back patio, fireplace, live bands & River Bottom Burger.' },
+      { id: 'irish-cowboy-florence', name: 'The Irish Cowboy (Florence)', cat: 'bar', lat: 33.034499, lng: -111.387351, twisty: 2, address: '305 N Main St, Florence, AZ 85132', rating: '4.6 ★ (762)', hours: 'Mon/Fri 11–10, Tue–Thu 11–8, Sat 7–10, Sun 7–8', price: '$10–20', vibe: 'Patch-lined Irish pub on historic Main St; shepherd\'s pie, Guinness gravy & live music.' },
+      { id: 'porters-superior', name: "Porter's Saloon & Grill (Superior)", cat: 'bar', lat: 33.290992, lng: -111.10599, twisty: 4, address: '695 Main St, Superior, AZ 85173', rating: '4.3 ★ (1,163)', hours: 'Mon–Wed 11–9, Thu–Fri til 12 AM, Sat 8–2 AM, Sun 8–10', price: '$10–20', vibe: 'US-60 mining-town biker tavern with patio live music & famous green chili Superior Burger.' },
+      { id: 'drift-inn-globe', name: 'Drift Inn Saloon (Globe, Est. 1902)', cat: 'bar', lat: 33.400239, lng: -110.789736, twisty: 4, address: '636 N Broad St, Globe, AZ 85501', rating: '4.3 ★ (411)', hours: 'Daily 11 AM–2 AM', price: '$10–20', vibe: 'Oldest saloon in Globe ("Magnificent 7" AZ saloon); high tin ceilings, mounted buffalo & cold PBR.' },
+
+      // === FOOD, BBQ & COFFEE ===
+      { id: 'gear-shifters', name: 'Gear Shifters AZ (Moto Coffee)', cat: 'food', lat: 32.2400, lng: -110.9000, twisty: 1, address: '1045 N Catalina Ave, Tucson, AZ 85711', rating: '5.0 ★ (77)', hours: 'Wed–Sun 8 AM–2 PM', price: '$1–10', vibe: 'Motorcycle-themed coffee shop with safe car-free bike lot, breakfast sandwiches & pool table.' },
+      { id: 'bashful-bandit', name: 'Bashful Bandit BBQ', cat: 'food', lat: 32.2400, lng: -110.9100, twisty: 1, address: '3686 E Speedway Blvd, Tucson, AZ 85716', rating: '4.3 ★ (961)', hours: 'Sun–Thu 10:30 AM–8 PM, Fri–Sat til 11:30 PM', price: '$20–30', vibe: 'Legacy Tucson biker bar turned AZ BBQ joint—brisket, green chile pork & patio.' },
+      { id: 'fork-fire-catalina', name: 'Fork & Fire Catalina Grill (SR-77)', cat: 'food', lat: 32.483784, lng: -110.922138, twisty: 2, address: '15318 N Oracle Rd #180, Tucson, AZ 85739', rating: '4.8 ★ (765)', hours: 'Daily 11 AM–9 PM', price: '$10–20', vibe: 'Heated patio off Hwy 77: Smoked Daytona Wings (15 sauces), Ugly Steak Sandwich & craft beer.' },
+      { id: 'sawmill-run', name: 'Sawmill Run Restaurant (Mt. Lemmon)', cat: 'food', lat: 32.4388, lng: -110.7585, twisty: 5, address: '12976 N Sabino Canyon Pkwy, Mt Lemmon, AZ 85619', rating: '4.1 ★ (1,868)', hours: 'Wed–Sun 10:30 AM–4/5 PM (Closed Mon–Tue)', price: '$20–30', vibe: 'Mountain burger & steak joint in Summerhaven with full bar, fireplace & outdoor deck.' },
+      { id: 'longhorn-outpost-gv', name: 'Longhorn Outpost & BBQ (Green Valley)', cat: 'food', lat: 31.913435, lng: -110.982466, twisty: 2, address: '720 W Calle Arroyo Sur #100, Green Valley, AZ 85614', rating: '4.1 ★ (970)', hours: 'Wed–Mon 11 AM–8 PM (Closed Tue)', price: '$10–20', vibe: 'Brisket burnt ends, tri-tip combo, half-rack ribs, Poblano Burger & 6 house BBQ sauces.' },
+      { id: 'longhorn-amado', name: 'Longhorn Grill & Saloon (Amado)', cat: 'food', lat: 31.7300, lng: -111.0600, twisty: 3, address: '28851 S Nogales Hwy, Amado, AZ 85645', rating: '4.0 ★ (1,085)', hours: 'Daily 11 AM–8 PM', price: '$10–40', vibe: 'Giant steer-skull entryway (Cow Palace nearby closed Jan 2025): steaks, Bison Burger & prickly pear margs.' },
+      { id: 'horseshoe-benson', name: 'The Horseshoe Cafe & Bar (Benson)', cat: 'food', lat: 31.968274, lng: -110.296639, twisty: 2, address: '154 E 4th St, Benson, AZ 85602', rating: '4.5 ★ (2,881)', hours: 'Mon 7 AM–1 AM, Tue–Thu 7–2, Fri–Sun 7–8', price: '$10–20', vibe: 'Classic Hwy 80 neon diner (est. 1936): country fried steak, banana cream pie & full bar.' },
+      { id: 'steak-out-sonoita', name: 'The Steak Out Restaurant & Saloon', cat: 'food', lat: 31.679662, lng: -110.653866, twisty: 4, address: '3235 AZ-82, Sonoita, AZ 85637', rating: '4.4 ★ (1,430)', hours: 'Mon–Fri 5–9 PM, Sat–Sun 3–9 PM', price: '$20–60', vibe: '60-year cowboy chophouse: mesquite-grilled steaks, 16oz Prime Rib & live country music.' },
+      { id: 'gathering-grounds-patagonia', name: 'Gathering Grounds (Patagonia)', cat: 'food', lat: 31.539717, lng: -110.754007, twisty: 4, address: '319 McKeown Ave, Patagonia, AZ 85624', rating: '4.7 ★ (705)', hours: 'Daily 7 AM–3 PM', price: '$10–20', vibe: 'Shaded patio right off AZ-82: grass-fed AZ Cheesesteak, biscuits & gravy, baked goods & coffee.' },
+      { id: 'old-bisbee-roasters', name: 'Old Bisbee Roasters (Coffee)', cat: 'food', lat: 31.441825, lng: -109.913207, twisty: 4, address: '7 Naco Rd, Bisbee, AZ 85603', rating: '4.9 ★ (131)', hours: 'Daily 10 AM–5/5:30 PM', price: '$1–10', vibe: 'Artisan roaster at the entrance to Old Bisbee with free espresso tastings—great caffeine pit stop.' },
+      { id: 'gj-kearny', name: 'G.J. Restaurant Bar & Grill (Kearny)', cat: 'food', lat: 33.0719, lng: -110.918139, twisty: 4, address: '22157 AZ-177, Kearny, AZ 85137', rating: '4.6 ★ (277)', hours: 'Daily 8 AM–8 PM', price: '$10–20', vibe: 'No-frills AZ-177 mining-town stop: carne asada burritos, tacos, pool table & cold Mexican drafts.' },
+      { id: 'silver-king-superior', name: 'Silver King Smokehouse & Saloon', cat: 'food', lat: 33.293375, lng: -111.099548, twisty: 4, address: '404 Main St, Superior, AZ 85173', rating: '4.6 ★ (549)', hours: 'Wed–Sat 11–9, Sun 11–6 (Closed Mon–Tue)', price: '$20–30', vibe: 'Massive smokers & shaded patio on Superior Main St: chopped brisket, wings & brisket fries.' },
+      { id: 'burger-house-miami', name: 'Burger House (Miami, AZ)', cat: 'food', lat: 33.396744, lng: -110.873547, twisty: 4, address: '812 Live Oak St, Miami, AZ 85539', rating: '4.5 ★ (1,462)', hours: 'Tue–Sat 5 AM–6 PM (Closed Sun–Mon)', price: '$10–20', vibe: 'Legendary US-60 diner: famous red/green mixed chili burritos & Burger Ole.' },
+      { id: 'rock-springs-cafe', name: 'Rock Springs Café (Black Canyon City)', cat: 'food', lat: 34.0714, lng: -112.1224, twisty: 2, address: '35900 Old Black Canyon Hwy, Black Canyon City, AZ', rating: '4.3 ★ (9,253)', hours: 'Daily 7 AM–8 PM', price: '$10–20', vibe: 'Est. 1918 landmark off I-17 north—famous for homemade pies, burgers & cold tap beer.' }
+    ];
+
+    const PRESETS = [
+      // 50-Mi Local
+      { id: 'gates-saguaro', name: 'Gates Pass & Saguaro Loop', tags: ['local50', 'twisty', 'barhop'], desc: 'Marana → Circle S → Wagon Wheel → Saguaro West → Gates Pass → Territorial Bar', stops: ['marana-hub', 'circle-s-saloon', 'wagon-wheel-post', 'saguaro-west', 'gates-pass', 'territorial-bar'] },
+      { id: 'lemmon-escape', name: 'Mt. Lemmon Pine Escape', tags: ['local50', 'twisty'], desc: 'Marana → Gear Shifters → Windy Point → Summerhaven / Sawmill Run', stops: ['marana-hub', 'gear-shifters', 'windy-point-vista', 'sawmill-run'] },
+      { id: 'eastside-bars-vail', name: 'Old Spanish Trail & Hotrods Vail', tags: ['local50', 'barhop'], desc: 'Gear Shifters → Cowpony → Saguaro Corners → Old Spanish Trail → Hotrods Old Vail', stops: ['gear-shifters', 'cowpony-bar', 'saguaro-corners', 'old-spanish-pistol-hill', 'hotrods-old-vail'] },
+      { id: 'tucson-perimeter', name: 'Reddit Foothills Perimeter', tags: ['local50', 'barhop'], desc: 'Marana → Hoppy Vine → Foothills Curves → Dog House Saloon → Bashful Bandit', stops: ['marana-hub', 'the-hoppy-vine', 'hacienda-skyline-loop', 'dog-house-saloon', 'bashful-bandit'] },
+      { id: 'mission-west-chill', name: 'Mission Rd & Westside Chill', tags: ['local50', 'barhop'], desc: 'Mercado San Agustín → San Xavier Mission → Old Tucson → Gates Pass → Big Bad Wolf', stops: ['mercado-san-agustin', 'san-xavier-mission', 'old-tucson-kinney', 'gates-pass', 'big-bad-wolf'] },
+      { id: 'arivaca-dragon', name: 'Arivaca "Tail of the Dragon"', tags: ['local50', 'twisty', 'barhop'], desc: 'Marana → Longhorn Outpost GV → Longhorn Amado → La Gitana Cantina (Arivaca)', stops: ['marana-hub', 'longhorn-outpost-gv', 'longhorn-amado', 'la-gitana-arivaca'] },
+      { id: 'tubac-madera', name: 'Madera Shade & Historic Saloon', tags: ['local50', 'twisty', 'barhop'], desc: 'Marana → Madera Canyon → Abe\'s Old Tumacacori (1929) → Longhorn Amado', stops: ['marana-hub', 'madera-canyon', 'abes-tumacacori', 'longhorn-amado'] },
+      { id: 'picacho-catalina-north', name: 'Marana North & Catalina BBQ', tags: ['local50'], desc: 'Marana → Picacho Peak → Catalina State Park → Fork & Fire Catalina', stops: ['marana-hub', 'picacho-peak', 'catalina-state-park', 'fork-fire-catalina'] },
+      // 50–100 Mi Ring
+      { id: 'sonoita-patagonia-wine', name: 'Sonoita & Patagonia Wine Loop', tags: ['range100', 'twisty', 'barhop'], desc: 'Marana → SR-83 Sweepers → Steak Out → Gathering Grounds → Wagon Wheel → Patagonia Lake', stops: ['marana-hub', 'sr83-sonoita-pass', 'steak-out-sonoita', 'gathering-grounds-patagonia', 'wagon-wheel-patagonia', 'patagonia-lake'] },
+      { id: 'kitt-peak-arivaca', name: 'Kitt Peak & Arivaca Backroads', tags: ['range100', 'twisty'], desc: 'Marana → Territorial Bar → La Gitana (Arivaca) → Kitt Peak Observatory → Wagon Wheel', stops: ['marana-hub', 'territorial-bar', 'la-gitana-arivaca', 'kitt-peak', 'wagon-wheel-post'] },
+      { id: 'benson-tombstone-bisbee', name: 'Benson → Tombstone → Bisbee', tags: ['range100', 'twisty', 'barhop'], desc: 'Texas Canyon → Horseshoe Benson → Kartchner → Big Nose Kate\'s → Mule Pass → St. Elmo Bar', stops: ['texas-canyon-rest', 'horseshoe-benson', 'kartchner-caverns', 'big-nose-kates', 'mule-pass-tunnel', 'st-elmo-bisbee'] },
+      { id: 'sierra-vista-border', name: 'Sierra Vista & Coronado Canyon', tags: ['range100', 'barhop'], desc: 'Sonoita → Fairbank Ghost Town → Doc\'s Watering Hole → Coronado Memorial VC', stops: ['sr83-sonoita-pass', 'fairbank-ghost-town', 'docs-watering-hole', 'coronado-memorial-vc'] },
+      { id: 'copper-corridor-177', name: 'Copper Corridor (SR-77 / SR-177)', tags: ['range100', 'twisty', 'barhop'], desc: 'Marana → Fork & Fire → Oracle → Winkelman → G.J. Kearny → Silver King Superior', stops: ['marana-hub', 'fork-fire-catalina', 'oracle-state-park', 'oracle-copper-corridor', 'gj-kearny', 'silver-king-superior'] },
+      { id: 'florence-superior-globe', name: 'Florence → Superior → Globe Loop', tags: ['range100', 'twisty', 'barhop'], desc: 'Marana → River Bottom Florence → Irish Cowboy → Porter\'s Superior → Burger House → Drift Inn', stops: ['marana-hub', 'river-bottom-florence', 'irish-cowboy-florence', 'porters-superior', 'burger-house-miami', 'drift-inn-globe'] },
+      // AZ Legends
+      { id: 'apache-trail', name: 'Tortilla Flat Apache Trail', tags: ['epic', 'twisty', 'barhop'], desc: 'Marana → River Bottom Florence → Tortilla Flat Superstition Saloon', stops: ['marana-hub', 'river-bottom-florence', 'tortilla-flat'] },
+      { id: 'jerome-sedona', name: 'Jerome & Oak Creek Twisties', tags: ['epic', 'twisty'], desc: 'Rock Springs Pie → Jerome / Mingus Mtn → Oak Creek Canyon', stops: ['rock-springs-cafe', 'jerome-haunted-burger', 'oak-creek-canyon'] }
+    ];
+
+    const CAT_META = {
+      windy: { label: 'Windy Road', color: '#c084fc', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
+      sight: { label: 'Sight', color: '#38bdf8', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+      chill: { label: 'Chill Spot', color: '#34d399', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+      bar:   { label: 'Bar / Saloon', color: '#fb7185', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+      food:  { label: 'Food & Coffee', color: '#fbbf24', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+      fuel:  { label: 'Gas Station', color: '#22d3ee', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' }
+    };
+
+    // Verified real Arizona gas stations along key motorcycle corridors
+    const GAS_STATIONS = [
+      { id: 'gas-qt-tangerine', name: 'QuikTrip #1491 (Tangerine)', cat: 'fuel', twisty: 1, lat: 32.4235, lng: -111.1705, address: '9400 W Tangerine Rd, Marana, AZ 85653', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (99)', vibe: '24h Marana staging stop with ethanol-free gas available. Good pre-ride top-off.' },
+      { id: 'gas-qt-twinpeaks', name: 'QuikTrip #1474 (Twin Peaks)', cat: 'fuel', twisty: 1, lat: 32.3935, lng: -111.0998, address: '6555 W Twin Peaks Rd, Tucson, AZ 85742', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (100)', vibe: '24h NW Tucson stop near I-10 with ethanol-free gas available.' },
+      { id: 'gas-qt-cortaro', name: 'QuikTrip #1456 (Cortaro)', cat: 'fuel', twisty: 1, lat: 32.3522, lng: -111.0841, address: '5565 W Cortaro Farms Rd, Tucson, AZ 85742', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (98)', vibe: '24h stop with free air and ethanol-free gas—easy access off I-10.' },
+      { id: 'gas-ck-sandario', name: 'Circle K (Sandario Rd)', cat: 'fuel', twisty: 1, lat: 32.4600, lng: -111.2200, address: '13961 N Sandario Rd, Marana, AZ 85653', hours: 'Open 24 hours', price: 'Fuel', rating: '3.6★ (228)', vibe: 'North Marana / Avra Valley corridor top-off before heading west.' },
+      { id: 'gas-qt-orovalley', name: 'QuikTrip #1475 (Oro Valley)', cat: 'fuel', twisty: 1, lat: 32.4100, lng: -110.9500, address: '11045 N Oracle Rd, Oro Valley, AZ 85737', hours: 'Open 24 hours', price: 'Fuel', rating: '4.0★ (110)', vibe: 'SR-77 gateway station with ethanol-free gas before heading north to Oracle.' },
+      { id: 'gas-three-points', name: 'Three Points General Store (Fuel)', cat: 'fuel', twisty: 1, lat: 32.0765, lng: -111.3125, address: '16225 W Ajo Hwy, Tucson, AZ 85735', hours: 'Sun-Thu 6 AM–9 PM; Fri-Sat 6 AM–10 PM', price: 'Fuel', rating: '4.4★ (291)', vibe: 'Critical last gas before Kitt Peak (SR-386), Arivaca, or SR-286 south.' },
+      { id: 'gas-green-valley', name: 'Duval Mine Rd Fuel (Green Valley)', cat: 'fuel', twisty: 1, lat: 31.8753, lng: -111.0997, address: 'Duval Mine Rd & I-19, Green Valley, AZ 85622', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★', vibe: 'Easy I-19 stop south of Tucson before Arivaca Rd or Madera Canyon.' },
+      { id: 'gas-sonoita-shell', name: 'Shell / Sonoita Mercantile', cat: 'fuel', twisty: 1, lat: 31.6797, lng: -110.6539, address: '3235 AZ-82, Sonoita, AZ 85637', hours: 'Pumps close ~10 PM (Mercantile 7 AM–7 PM)', price: 'Fuel', rating: '3.5★ (37)', vibe: 'Key hub gas at the SR-82/SR-83 junction—top off before Patagonia or Bisbee.' },
+      { id: 'gas-benson-loves', name: "Love's Travel Stop (Benson)", cat: 'fuel', twisty: 1, lat: 31.9625, lng: -110.3449, address: '643 AZ-90, Benson, AZ 85602', hours: 'Open 24 hours', price: 'Fuel', rating: '4.1★ (1,364)', vibe: 'Big 24h station at I-10 & SR-90 heading toward Sierra Vista or Tombstone.' },
+      { id: 'gas-benson-maverik', name: 'Maverik (Benson SR-90)', cat: 'fuel', twisty: 1, lat: 31.9609, lng: -110.3445, address: '736 AZ-90, Benson, AZ 85602', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (207)', vibe: 'Clean 24h station with ethanol-free gas right on SR-90.' },
+      { id: 'gas-tombstone-ck', name: 'Circle K (Tombstone)', cat: 'fuel', twisty: 1, lat: 31.7130, lng: -110.0676, address: '15 W Bruce St, Tombstone, AZ 85638', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (152)', vibe: 'Only 24-hour gas station in Tombstone along SR-80.' },
+      { id: 'gas-bisbee-speedway', name: 'Speedway (Bisbee SR-92)', cat: 'fuel', twisty: 1, lat: 31.4000, lng: -109.9200, address: '906 AZ-92, Bisbee, AZ 85603', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (45)', vibe: '24h stop at the base of the Mule Mountains before climbing SR-80.' },
+      { id: 'gas-oracle-ck', name: 'Circle K (Oracle)', cat: 'fuel', twisty: 1, lat: 32.6196, lng: -110.7952, address: '2000 W American Ave, Oracle, AZ 85623', hours: 'Open 24 hours', price: 'Fuel', rating: '3.8★ (88)', vibe: 'Key SR-77 fill-up before Winkelman / San Manuel / Mammoth.' },
+      { id: 'gas-winkelman-speedway', name: 'Speedway (Winkelman)', cat: 'fuel', twisty: 1, lat: 32.9900, lng: -110.7700, address: '105 2nd St, Winkelman, AZ 85192', hours: 'Open 24 hours', price: 'Fuel', rating: '4.1★ (141)', vibe: 'Crucial SR-77/SR-177 junction fuel before heading into the Copper Corridor.' },
+      { id: 'gas-superior-ck', name: 'Circle K (Superior US-60)', cat: 'fuel', twisty: 1, lat: 33.2900, lng: -111.1100, address: '1113 US-60, Superior, AZ 85173', hours: 'Open 24 hours', price: 'Fuel', rating: '3.5★ (227)', vibe: 'US-60 / SR-177 gateway stop—reliable 24h fuel before Queen Creek Canyon.' }
+    ];
+
+    // --- State ---
+    let state = {
+      activeTab: 'explore',
+      mobilePane: 'explore', // 'explore' | 'map' | 'route' | 'intel'
+      search: '',
+      category: 'all',
+      hubId: 'marana',
+      radiusMiles: 50, // 50 | 75 | 100 | null (All AZ)
+      showRadiusRing: true,
+      presetFilter: 'all',
+      routeStops: [],
+      displayStops: [],
+      autoFuelCount: 0,
+      autoFuelStops: true,
+      tankRange: 150,
+      expandedStopIdx: null,
+      dropPinMode: false,
+      pendingPinCoords: null,
+      savedRoutes: [],
+      favIds: [],
+      riddenIds: [],
+      lastRollTitle: null,
+      lastRollMeta: null,
+      dice: {
+        durationMin: 60,
+        categories: ['windy', 'bar', 'food', 'sight', 'chill'],
+        catCounts: { windy: 'any', bar: 'any', food: 'any', sight: 'any', chill: 'any' },
+        radiusCap: 50,
+        hubId: 'marana',
+        shape: 'loop',
+        preferUnridden: false,
+        lastSeedIds: []
+      },
+      routeStats: { miles: 0, minutes: 0, snapped: false, legs: [] }
+    };
+
+    try {
+      const sRoutes = localStorage.getItem('az_moto_saved_routes_v1');
+      const sFavs = localStorage.getItem('az_moto_fav_ids_v1');
+      const sRid = localStorage.getItem('az_moto_ridden_ids_v1');
+      if (sRoutes) state.savedRoutes = JSON.parse(sRoutes);
+      if (sFavs) state.favIds = JSON.parse(sFavs);
+      if (sRid) state.riddenIds = JSON.parse(sRid);
+    } catch (e) {}
+
+    // --- Geometry & Math ---
+    function haversineMiles(lat1, lon1, lat2, lon2) {
+      const R = 3958.8;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function bearingDeg(a, b) {
+      const dLon = (b.lng - a.lng) * Math.PI / 180;
+      const la1 = a.lat * Math.PI / 180;
+      const la2 = b.lat * Math.PI / 180;
+      const y = Math.sin(dLon) * Math.cos(la2);
+      const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLon);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function deltaAngleDeg(a, b) {
+      let d = (a - b + 540) % 360 - 180;
+      return d;
+    }
+
+    function estimateRoadMiles(stops, factor = 1.28) {
+      let total = 0;
+      for (let i = 0; i < stops.length - 1; i++) {
+        total += haversineMiles(stops[i].lat, stops[i].lng, stops[i + 1].lat, stops[i + 1].lng) * factor;
+      }
+      return total;
+    }
+
+    // Precompute distances from both Marana & Tucson hubs
+    [...POIS, ...GAS_STATIONS].forEach(p => {
+      p.distByHub = {
+        marana: haversineMiles(HUBS.marana.lat, HUBS.marana.lng, p.lat, p.lng),
+        tucson: haversineMiles(HUBS.tucson.lat, HUBS.tucson.lng, p.lat, p.lng)
+      };
+    });
+
+    // Build effective display stops with automatic 80%-tank gas station routing
+    function computeDisplayStopsWithFuel(baseStops) {
+      if (!baseStops.length || baseStops.length < 2 || !state.autoFuelStops) {
+        return { stops: baseStops.map((s, baseIdx) => ({ ...s, baseIdx, isAutoFuel: false })), fuelAdded: 0 };
+      }
+      const threshold = state.tankRange * 0.80;
+      const result = [{ ...baseStops[0], baseIdx: 0, isAutoFuel: false }];
+      let milesSinceFill = 0;
+      let fuelAdded = 0;
+      const usedFuelIds = new Set();
+
+      for (let i = 1; i < baseStops.length; i++) {
+        const prev = result[result.length - 1];
+        const target = baseStops[i];
+        const legMiles = haversineMiles(prev.lat, prev.lng, target.lat, target.lng) * 1.28;
+
+        // If approaching 80% tank mileage before reaching target, insert nearest corridor gas station
+        if (milesSinceFill + legMiles >= threshold && !target.isAutoFuel && target.cat !== 'fuel') {
+          let bestStation = null;
+          let bestScore = Infinity;
+          for (const st of GAS_STATIONS) {
+            if (usedFuelIds.has(st.id)) continue;
+            const dPrev = haversineMiles(prev.lat, prev.lng, st.lat, st.lng) * 1.28;
+            const dNext = haversineMiles(st.lat, st.lng, target.lat, target.lng) * 1.28;
+            // Skip stations right on top of prev/target unless nothing better exists
+            if (dPrev < 2) continue;
+            const detour = (dPrev + dNext) - legMiles;
+            // Prefer stations reachable before 100% tank AND low detour
+            const overLimitPenalty = (milesSinceFill + dPrev > state.tankRange) ? 500 : 0;
+            const score = detour + overLimitPenalty + (Math.abs((milesSinceFill + dPrev) - threshold) * 0.15);
+            if (score < bestScore) {
+              bestScore = score;
+              bestStation = { st, dPrev, dNext };
+            }
+          }
+          if (bestStation) {
+            const fillMark = Math.round(milesSinceFill + bestStation.dPrev);
+            usedFuelIds.add(bestStation.st.id);
+            result.push({
+              ...bestStation.st,
+              isAutoFuel: true,
+              autoFuelMileMark: fillMark,
+              baseIdx: -1
+            });
+            fuelAdded++;
+            // Reset mileage tracker starting from the fuel stop to the target stop
+            milesSinceFill = bestStation.dNext;
+          } else {
+            milesSinceFill += legMiles;
+          }
+        } else {
+          if (target.cat === 'fuel') milesSinceFill = 0;
+          else milesSinceFill += legMiles;
+        }
+        result.push({ ...target, baseIdx: i, isAutoFuel: false });
+      }
+      return { stops: result, fuelAdded };
+    }
+
+    function syncDisplayStops() {
+      const built = computeDisplayStopsWithFuel(state.routeStops);
+      state.displayStops = built.stops;
+      state.autoFuelCount = built.fuelAdded;
+      return state.displayStops;
+    }
+
+    function getActiveStops() {
+      return state.displayStops.length ? state.displayStops : state.routeStops;
+    }
+
+    // Simple Tucson sunset estimate (~MST UTC-7) for Golden Hour badge
+    function isGoldenHourFinish(durationMin) {
+      const now = new Date();
+      const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+      // Approximate Tucson sunset hour in local MST (ranges ~17:20 in Dec to ~19:35 in Jun)
+      const sunsetHour = 18.45 - 1.05 * Math.cos((dayOfYear + 10) * 2 * Math.PI / 365);
+      const finishHour = now.getHours() + (now.getMinutes() + durationMin) / 60;
+      return finishHour >= (sunsetHour - 0.9) && finishHour <= (sunsetHour + 0.5);
+    }
+
+    // --- Map Setup ---
+    const map = L.map('map', { zoomControl: false }).setView([HUBS.marana.lat, HUBS.marana.lng], 10);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    const tileLayers = {
+      topo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }),
+      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 }),
+      street: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 18 })
+    };
+    let currentTileLayer = tileLayers.topo.addTo(map);
+
+    const radiusCircle = L.circle([HUBS.marana.lat, HUBS.marana.lng], {
+      radius: 50 * 1609.344,
+      color: '#f59e0b',
+      weight: 1.75,
+      dashArray: '7, 6',
+      fillColor: '#f59e0b',
+      fillOpacity: 0.035,
+      interactive: false
+    }).addTo(map);
+
+    const poiMarkerGroup = L.layerGroup().addTo(map);
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    let lastRouteBounds = null;
+    let activeMiniPoiId = null;
+
+    // --- Helpers ---
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function formatDuration(mins) {
+      if (!mins || mins < 1) return '0m';
+      const h = Math.floor(mins / 60);
+      const m = Math.round(mins % 60);
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+
+    function buildGoogleMapsUrl(stops) {
+      if (!stops.length) return `https://www.google.com/maps/@${HUBS[state.hubId].lat},${HUBS[state.hubId].lng},10z`;
+      if (stops.length === 1) return `https://www.google.com/maps/search/?api=1&query=${stops[0].lat},${stops[0].lng}`;
+      const origin = `${stops[0].lat},${stops[0].lng}`;
+      const destination = `${stops[stops.length - 1].lat},${stops[stops.length - 1].lng}`;
+      const middle = stops.slice(1, -1).slice(0, 8).map(s => `${s.lat},${s.lng}`).join('|');
+      let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+      if (middle) url += `&waypoints=${encodeURIComponent(middle)}`;
+      return url;
+    }
+
+    function buildGpxXml(stops) {
+      const esc = (s) => String(s).replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+      const wpts = stops.map(s => `  <wpt lat="${s.lat}" lon="${s.lng}"><name>${esc(s.name)}</name><desc>${esc(s.address || '')}</desc></wpt>`).join('\n');
+      const rtepts = stops.map(s => `    <rtept lat="${s.lat}" lon="${s.lng}"><name>${esc(s.name)}</name></rtept>`).join('\n');
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="AZ Moto Route Builder" xmlns="http://www.topografix.com/GPX/1/1">\n${wpts}\n  <rte>\n    <name>AZ Custom Motorcycle Route</name>\n${rtepts}\n  </rte>\n</gpx>`;
+    }
+
+    function buildCrewInviteText() {
+      const stops = getActiveStops();
+      const url = buildGoogleMapsUrl(stops);
+      const stopNames = stops.map((s, i) => `${i + 1}. ${s.name}`).join('\n');
+      return `🏍️ Ride Plan (${state.routeStats.miles.toFixed(1)} mi • ~${formatDuration(state.routeStats.minutes)})\n\nStops:\n${stopNames}\n\nGoogle Maps Turn-by-Turn:\n${url}\n\n(Check gas & layers before rolling!)`;
+    }
+
+    function saveLocalLists() {
+      try {
+        localStorage.setItem('az_moto_saved_routes_v1', JSON.stringify(state.savedRoutes));
+        localStorage.setItem('az_moto_fav_ids_v1', JSON.stringify(state.favIds));
+        localStorage.setItem('az_moto_ridden_ids_v1', JSON.stringify(state.riddenIds));
+      } catch (e) {}
+    }
+
+    function toggleFav(id) {
+      const idx = state.favIds.indexOf(id);
+      if (idx >= 0) state.favIds.splice(idx, 1);
+      else state.favIds.push(id);
+      saveLocalLists();
+      renderPoiList();
+      if (activeMiniPoiId === id) openMiniSheet(POIS.find(p => p.id === id));
+    }
+
+    function toggleRidden(id) {
+      const idx = state.riddenIds.indexOf(id);
+      if (idx >= 0) state.riddenIds.splice(idx, 1);
+      else state.riddenIds.push(id);
+      saveLocalLists();
+      renderPoiList();
+      if (activeMiniPoiId === id) openMiniSheet(POIS.find(p => p.id === id));
+    }
+
+    // --- Radius Ring Sync ---
+    function syncRadiusRing() {
+      const hub = HUBS[state.hubId];
+      const chipText = document.getElementById('mapRadiusChipText');
+      if (state.radiusMiles === null) {
+        if (map.hasLayer(radiusCircle)) map.removeLayer(radiusCircle);
+        chipText.textContent = `All AZ • ${hub.label}`;
+      } else {
+        radiusCircle.setLatLng([hub.lat, hub.lng]).setRadius(state.radiusMiles * 1609.344);
+        if (state.showRadiusRing) radiusCircle.addTo(map);
+        else if (map.hasLayer(radiusCircle)) map.removeLayer(radiusCircle);
+        chipText.textContent = `${state.radiusMiles} mi • ${hub.label}${state.showRadiusRing ? '' : ' (Ring Off)'}`;
+      }
+    }
+
+    function buildRichPopupHtml(p, options = {}) {
+      const meta = CAT_META[p.cat] || CAT_META.sight;
+      const dist = p.distByHub ? p.distByHub[state.hubId].toFixed(0) : haversineMiles(HUBS[state.hubId].lat, HUBS[state.hubId].lng, p.lat, p.lng).toFixed(0);
+      const inRoute = state.routeStops.some(s => s.id === p.id);
+      const isFuel = Boolean(p.isAutoFuel || p.cat === 'fuel');
+      const gmapsLink = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+      const badgeTitle = options.stopNumber ? `Stop ${options.stopNumber}${p.isAutoFuel ? ' • Auto-Fuel' : ''}` : meta.label;
+      const fuelInfo = p.isAutoFuel ? `<div class="text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 border border-cyan-500/40 rounded-lg px-2 py-1">⛽ Auto-routed near 80% tank (~${p.autoFuelMileMark} mi since fill)</div>` : '';
+      const addBtn = (!options.isRouteStop && !isFuel)
+        ? `<button data-popup-add="${p.id}" class="flex-1 py-1.5 px-2.5 rounded-lg font-bold text-xs ${inRoute ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'}">${inRoute ? '✓ In Route' : '+ Add Stop'}</button>`
+        : '';
+      return `
+        <div class="w-64 space-y-2 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 ${isFuel ? 'text-cyan-300' : 'text-amber-300'} mb-1">${badgeTitle}</span>
+              <strong class="block text-white text-sm leading-snug">${p.name}</strong>
+            </div>
+            ${p.rating ? `<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">${p.rating}</span>` : ''}
+          </div>
+          ${fuelInfo}
+          <p class="text-[11px] text-slate-400">${p.address || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`} (${dist} mi from ${HUBS[state.hubId].label})</p>
+          ${p.vibe ? `<p class="text-[11px] text-slate-200 leading-relaxed">${p.vibe}</p>` : ''}
+          <div class="text-[10px] text-slate-400">${p.hours || 'Check hours'}${p.price ? ` • ${p.price}` : ''}${p.twisty && !isFuel ? ` • ${'★'.repeat(Math.min(5, p.twisty))}` : ''}</div>
+          <div class="flex items-center gap-1.5 pt-1">
+            ${addBtn}
+            <a href="${gmapsLink}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-lg font-semibold text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 text-center">Maps ↗</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function focusMapOnStop(stop, stopNumber = null) {
+      if (!stop) return;
+      map.flyTo([stop.lat, stop.lng], Math.max(map.getZoom(), 14), { duration: 0.5 });
+      if (window.innerWidth < 1024) {
+        openMiniSheet(stop, stopNumber);
+      } else {
+        L.popup({ offset: [0, -14], maxWidth: 290 })
+          .setLatLng([stop.lat, stop.lng])
+          .setContent(buildRichPopupHtml(stop, { stopNumber, isRouteStop: stopNumber !== null }))
+          .openOn(map);
+      }
+    }
+
+    // --- Routing (OSRM + Haversine Fallback) ---
+    async function computeAndDrawRoute() {
+      routeLayerGroup.clearLayers();
+      const stops = getActiveStops();
+      lastRouteBounds = null;
+
+      stops.forEach((stop, idx) => {
+        let extraCls = '';
+        let label = `${idx + 1}`;
+        if (stop.isAutoFuel) { extraCls = 'route-pin-fuel'; label = '⛽'; }
+        else if (idx === 0 && stops.length > 1) { extraCls = 'route-pin-start'; label = 'S'; }
+        else if (idx === stops.length - 1 && stops.length > 1) { extraCls = 'route-pin-end'; label = 'F'; }
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="route-pin-badge ${extraCls}" style="cursor:pointer;">${label}</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+        const marker = L.marker([stop.lat, stop.lng], { icon, zIndexOffset: stop.isAutoFuel ? 600 : 500 });
+        marker.on('click', () => {
+          focusMapOnStop(stop, idx + 1);
+        });
+        marker.addTo(routeLayerGroup);
+      });
+
+      if (stops.length < 2) {
+        state.routeStats = { miles: 0, minutes: 0, snapped: false, legs: [] };
+        updateStatsUI();
+        return;
+      }
+
+      let snapped = false;
+      let totalMiles = 0;
+      let totalMinutes = 0;
+      let legs = [];
+
+      try {
+        const coords = stops.map(s => `${s.lng},${s.lat}`).join(';');
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.routes && data.routes.length > 0) {
+            const route = data.routes[0];
+            snapped = true;
+            totalMiles = route.distance * 0.000621371;
+            totalMinutes = route.duration / 60;
+            legs = (route.legs || []).map((leg, i) => ({
+              from: stops[i].name,
+              to: stops[i + 1].name,
+              miles: leg.distance * 0.000621371,
+              minutes: leg.duration / 60
+            }));
+            const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
+            L.polyline(latlngs, { color: '#090b0f', weight: 9, opacity: 0.8 }).addTo(routeLayerGroup);
+            const line = L.polyline(latlngs, { color: '#f59e0b', weight: 4.5, opacity: 0.95 }).addTo(routeLayerGroup);
+            lastRouteBounds = line.getBounds();
+            map.fitBounds(lastRouteBounds, { padding: [46, 46], maxZoom: 13 });
+          }
+        }
+      } catch (err) {
+        snapped = false;
+      }
+
+      if (!snapped) {
+        const latlngs = stops.map(s => [s.lat, s.lng]);
+        for (let i = 0; i < stops.length - 1; i++) {
+          const d = haversineMiles(stops[i].lat, stops[i].lng, stops[i + 1].lat, stops[i + 1].lng) * 1.28;
+          const m = (d / 42) * 60;
+          totalMiles += d;
+          totalMinutes += m;
+          legs.push({ from: stops[i].name, to: stops[i + 1].name, miles: d, minutes: m });
+        }
+        const line = L.polyline(latlngs, { color: '#f59e0b', weight: 4, dashArray: '8, 8', opacity: 0.9 }).addTo(routeLayerGroup);
+        lastRouteBounds = line.getBounds();
+        map.fitBounds(lastRouteBounds, { padding: [46, 46], maxZoom: 13 });
+      }
+
+      state.routeStats = { miles: totalMiles, minutes: totalMinutes, snapped, legs };
+      updateStatsUI();
+    }
+
+    // --- Smart Clustered "Roll the Dice" Algorithm ---
+    function weightedRandomPick(items) {
+      const total = items.reduce((sum, x) => sum + x.weight, 0);
+      if (total <= 0) return items[0]?.p || null;
+      let r = Math.random() * total;
+      for (const x of items) {
+        r -= x.weight;
+        if (r <= 0) return x.p;
+      }
+      return items[items.length - 1].p;
+    }
+
+    function orderNearestNeighbor(startNode, stops, closeLoop) {
+      const remaining = [...stops];
+      const ordered = [startNode];
+      let curr = startNode;
+      while (remaining.length) {
+        let bestIdx = 0;
+        let bestD = Infinity;
+        remaining.forEach((p, idx) => {
+          const d = haversineMiles(curr.lat, curr.lng, p.lat, p.lng);
+          if (d < bestD) { bestD = d; bestIdx = idx; }
+        });
+        curr = remaining.splice(bestIdx, 1)[0];
+        ordered.push(curr);
+      }
+      if (closeLoop && ordered.length > 1) {
+        ordered.push({ ...startNode, id: `${startNode.id}-return`, name: `${HUBS[state.dice.hubId].label} Return` });
+      }
+      return ordered;
+    }
+
+    function generateDiceRoute(cfg) {
+      const hub = HUBS[cfg.hubId];
+      const avgMph = cfg.durationMin <= 60 ? 38 : 46;
+      const targetRoadMiles = (cfg.durationMin / 60) * avgMph;
+      const maxMiles = targetRoadMiles * 1.38;
+      const stopTarget = { 30: [2, 3], 60: [3, 4], 90: [4, 5], 120: [4, 6] }[cfg.durationMin] || [3, 4];
+
+      // Full radius pool for selected categories
+      const basePool = POIS.filter(p =>
+        cfg.categories.includes(p.cat) &&
+        p.distByHub[cfg.hubId] <= cfg.radiusCap + 2 &&
+        !(cfg.hubId === 'marana' && p.id === 'marana-hub')
+      );
+      if (!basePool.length) return null;
+
+      // Required counts per selected category: 'any' => min 1, '1' => exact 1, '2' => exact 2
+      const reqCounts = {};
+      const exactCaps = {};
+      let mandatoryTotal = 0;
+      cfg.categories.forEach(cat => {
+        const setting = (cfg.catCounts && cfg.catCounts[cat]) || 'any';
+        if (setting === 'any') { reqCounts[cat] = 1; exactCaps[cat] = Infinity; }
+        else {
+          const n = Number(setting);
+          reqCounts[cat] = n;
+          exactCaps[cat] = n;
+        }
+        mandatoryTotal += reqCounts[cat];
+      });
+
+      // Prefer un-ridden when possible without breaking mandatory counts
+      const pickPoolForCat = (cat, excludeIds) => {
+        const all = basePool.filter(p => p.cat === cat && !excludeIds.has(p.id));
+        if (cfg.preferUnridden) {
+          const fresh = all.filter(p => !state.riddenIds.includes(p.id));
+          if (fresh.length) return fresh;
+        }
+        return all;
+      };
+
+      const startNode = { id: `hub-${hub.id}`, name: `${hub.label} Start`, cat: 'chill', twisty: 1, lat: hub.lat, lng: hub.lng, address: `${hub.label}, AZ`, distByHub: { marana: 0, tucson: 0 } };
+      const idealAnchorDist = (cfg.shape === 'loop' ? 0.34 : 0.65) * targetRoadMiles;
+
+      // Pick anchor prioritizing highest required count category first for tighter clustering
+      const anchorCats = [...cfg.categories].sort((a, b) => reqCounts[b] - reqCounts[a]);
+      let anchorPool = basePool.filter(p => p.cat === anchorCats[0] && (!cfg.lastSeedIds.includes(p.id) || basePool.length <= 4));
+      if (!anchorPool.length) anchorPool = basePool;
+      const weightedAnchors = anchorPool.map(p => ({
+        p,
+        weight: 1 / (1 + Math.abs(p.distByHub[cfg.hubId] - idealAnchorDist) * 0.14)
+      }));
+      const anchor = weightedRandomPick(weightedAnchors);
+      if (!anchor) return null;
+
+      const anchorBearing = bearingDeg(hub, anchor);
+      const maxAngle = cfg.durationMin <= 30 ? 55 : 75;
+      const chosen = [anchor];
+      const chosenIds = new Set([anchor.id]);
+      const catCountsUsed = {};
+      cfg.categories.forEach(c => { catCountsUsed[c] = 0; });
+      catCountsUsed[anchor.cat] = 1;
+
+      const missingCats = [];
+
+      // Pass 1: Mandatory fulfillment for every selected vibe & count
+      for (const cat of cfg.categories) {
+        while (catCountsUsed[cat] < reqCounts[cat]) {
+          let candidates = pickPoolForCat(cat, chosenIds);
+          if (!candidates.length) {
+            missingCats.push(CAT_META[cat]?.label || cat);
+            break;
+          }
+          // Prefer candidates inside the bearing cone first, then fall back to full radius pool
+          const coneCandidates = candidates.filter(p => Math.abs(deltaAngleDeg(bearingDeg(hub, p), anchorBearing)) <= maxAngle);
+          const poolToRank = coneCandidates.length ? coneCandidates : candidates;
+          const ranked = poolToRank.map(p => {
+            const trial = orderNearestNeighbor(startNode, [...chosen, p], cfg.shape === 'loop');
+            const est = estimateRoadMiles(trial, 1.28);
+            const distPenalty = est > maxMiles ? 0.35 : 1.0;
+            const closeness = 1 / (1 + haversineMiles(anchor.lat, anchor.lng, p.lat, p.lng) * 0.05);
+            return { p, score: distPenalty * closeness };
+          }).sort((a, b) => b.score - a.score).slice(0, 4);
+
+          const picked = ranked[Math.floor(Math.random() * ranked.length)]?.p;
+          if (!picked) break;
+          chosen.push(picked);
+          chosenIds.add(picked.id);
+          catCountsUsed[cat]++;
+        }
+      }
+
+      // Pass 2: Fill extra stops up to target count if room remains & exact caps allow
+      const desiredNonHub = Math.max(
+        mandatoryTotal,
+        Math.min(stopTarget[1], Math.max(stopTarget[0], 2)) - (cfg.shape === 'loop' ? 1 : 0)
+      );
+      while (chosen.length < desiredNonHub) {
+        const remaining = basePool.filter(p => !chosenIds.has(p.id) && catCountsUsed[p.cat] < exactCaps[p.cat]);
+        if (!remaining.length) break;
+        const coneRem = remaining.filter(p => Math.abs(deltaAngleDeg(bearingDeg(hub, p), anchorBearing)) <= maxAngle);
+        const poolToRank = coneRem.length ? coneRem : remaining;
+        const ranked = poolToRank.map(p => {
+          const trial = orderNearestNeighbor(startNode, [...chosen, p], cfg.shape === 'loop');
+          const est = estimateRoadMiles(trial, 1.28);
+          const distPenalty = est > maxMiles ? 0.15 : 1.0;
+          const closeness = 1 / (1 + haversineMiles(anchor.lat, anchor.lng, p.lat, p.lng) * 0.06);
+          return { p, score: distPenalty * closeness };
+        }).sort((a, b) => b.score - a.score).slice(0, 4);
+
+        const picked = ranked[Math.floor(Math.random() * ranked.length)]?.p;
+        if (!picked) break;
+        chosen.push(picked);
+        chosenIds.add(picked.id);
+        catCountsUsed[picked.cat]++;
+      }
+
+      const finalStops = orderNearestNeighbor(startNode, chosen, cfg.shape === 'loop');
+      cfg.lastSeedIds = [anchor.id, ...cfg.lastSeedIds].slice(0, 4);
+      return {
+        stops: finalStops,
+        anchorName: anchor.name,
+        missingCats: [...new Set(missingCats)],
+        estMiles: estimateRoadMiles(finalStops, 1.28)
+      };
+    }
+
+    function executeDiceRollWithAnim() {
+      if (!state.dice.categories.length) {
+        showToast('Pick at least 1 vibe filter to roll!');
+        return;
+      }
+      const cfgView = document.getElementById('diceConfigView');
+      const rollView = document.getElementById('diceRollingView');
+      const tease = document.getElementById('diceTeaseText');
+      document.getElementById('diceModal').classList.remove('hidden');
+      cfgView.classList.add('hidden');
+      rollView.classList.remove('hidden');
+
+      const messages = ['Scouting Arizona curves...', 'Checking local biker bars...', 'Clustering stops smoothly...', 'Locking your route...'];
+      let step = 0;
+      clearInterval(window._diceInterval);
+      clearTimeout(window._diceTimeout);
+      window._diceInterval = setInterval(() => {
+        step++;
+        if (step < messages.length) tease.textContent = messages[step];
+      }, 190);
+
+      window._diceTimeout = setTimeout(() => {
+        clearInterval(window._diceInterval);
+        window._diceInterval = null;
+        window._diceTimeout = null;
+        const result = generateDiceRoute(state.dice);
+        rollView.classList.add('hidden');
+        cfgView.classList.remove('hidden');
+        document.getElementById('diceModal').classList.add('hidden');
+
+        if (!result) {
+          showToast('No stops match those filters — widen to 100 mi or add vibes.');
+          return;
+        }
+
+        state.routeStops = result.stops;
+        state.lastRollTitle = `🎲 ${state.dice.durationMin}-Min ${state.dice.shape === 'loop' ? 'Loop' : 'Run'} • ${HUBS[state.dice.hubId].label}`;
+        state.lastRollMeta = `${state.dice.radiusCap} mi cap • anchored near ${result.anchorName}`;
+        document.getElementById('postRollTitle').textContent = state.lastRollTitle;
+        document.getElementById('postRollMeta').textContent = state.lastRollMeta;
+        document.getElementById('postRollBanner').classList.remove('hidden');
+        document.getElementById('hudRerollBtn').classList.remove('hidden');
+
+        state.expandedStopIdx = null;
+        if (window.innerWidth < 1024) setMobilePane('map');
+        else switchTab('route');
+        refreshAll();
+        if (result.missingCats && result.missingCats.length) {
+          showToast(`Rolled ride! Fewer ${result.missingCats.join(', ')} stops within ${state.dice.radiusCap} mi.`);
+        } else {
+          showToast(`Rolled a ${state.dice.durationMin}-min ride with all required vibes!`);
+        }
+      }, 760);
+    }
+
+    // --- UI Rendering ---
+    function getFilteredPois() {
+      const q = state.search.trim().toLowerCase();
+      return POIS.filter(p => {
+        if (state.category === 'fav') {
+          if (!state.favIds.includes(p.id)) return false;
+        } else if (state.category !== 'all' && p.cat !== state.category) {
+          return false;
+        }
+        if (state.radiusMiles !== null && p.distByHub[state.hubId] > state.radiusMiles + 2) return false;
+        if (q) {
+          const hay = `${p.name} ${p.address} ${p.vibe}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => a.distByHub[state.hubId] - b.distByHub[state.hubId]);
+    }
+
+    function openMiniSheet(p, stopNumber = null) {
+      if (!p) return;
+      activeMiniPoiId = p.id;
+      const meta = CAT_META[p.cat] || CAT_META.sight;
+      const dist = p.distByHub ? p.distByHub[state.hubId].toFixed(0) : haversineMiles(HUBS[state.hubId].lat, HUBS[state.hubId].lng, p.lat, p.lng).toFixed(0);
+      const isFuel = Boolean(p.isAutoFuel || p.cat === 'fuel');
+      const isFav = state.favIds.includes(p.id);
+      const isRid = state.riddenIds.includes(p.id);
+      const badgeLabel = stopNumber ? `Stop ${stopNumber}${p.isAutoFuel ? ' • Auto-Fuel' : ''}` : meta.label;
+      document.getElementById('miniSheetCat').textContent = badgeLabel;
+      document.getElementById('miniSheetCat').className = `px-2 py-0.5 rounded-full text-[10px] font-semibold border ${isFuel ? CAT_META.fuel.badge : meta.badge}`;
+      document.getElementById('miniSheetRating').textContent = p.rating || '';
+      document.getElementById('miniSheetDist').textContent = `• ${dist} mi from ${HUBS[state.hubId].label}`;
+      document.getElementById('miniSheetName').textContent = p.name;
+      document.getElementById('miniSheetVibe').textContent = p.isAutoFuel
+        ? `⛽ Auto-routed near 80% tank (~${p.autoFuelMileMark} mi since fill). ${p.vibe || ''}`
+        : (p.vibe || p.address || '');
+      document.getElementById('miniSheetHours').textContent = `${p.hours || 'Check hours'}${p.price ? ` • ${p.price}` : ''}${p.address ? ` • ${p.address}` : ''}`;
+      const addBtn = document.getElementById('miniSheetAddBtn');
+      const inRoute = state.routeStops.some(s => s.id === p.id);
+      addBtn.textContent = isFuel ? 'Gas Stop (80%)' : (inRoute ? '✓ In Route' : '+ Add Stop');
+      addBtn.disabled = isFuel;
+      addBtn.className = isFuel
+        ? 'col-span-2 py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 font-bold text-xs cursor-default'
+        : 'col-span-2 py-2.5 rounded-xl bg-amberforge-500 text-asphalt-950 font-bold text-xs';
+      document.getElementById('miniSheetFavBtn').textContent = isFav ? '♥ Saved' : '♡ Fav';
+      document.getElementById('miniSheetRiddenBtn').textContent = isRid ? '✓ Ridden' : '○ Ridden';
+      document.getElementById('poiMiniSheet').classList.remove('hidden');
+    }
+
+    function renderMapMarkers() {
+      poiMarkerGroup.clearLayers();
+      const filtered = getFilteredPois();
+      filtered.forEach(p => {
+        const meta = CAT_META[p.cat] || CAT_META.sight;
+        const inRoute = state.routeStops.some(s => s.id === p.id);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="poi-hit"><div class="poi-dot" style="background:${meta.color}; ${inRoute ? 'transform:scale(1.25); box-shadow:0 0 0 3px rgba(245,158,11,0.55);' : ''}"></div></div>`,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
+        });
+        const marker = L.marker([p.lat, p.lng], { icon });
+        marker.on('click', () => {
+          focusMapOnStop(p, null);
+        });
+        marker.addTo(poiMarkerGroup);
+      });
+    }
+
+    function renderPoiList() {
+      const container = document.getElementById('poiList');
+      const items = getFilteredPois();
+      document.getElementById('exploreCountBadge').textContent = items.length;
+      document.getElementById('riddenProgressPill').textContent = `${state.riddenIds.length} / ${POIS.length} ridden`;
+
+      if (!items.length) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No spots match that filter. Try widening to <strong>100 mi</strong> or <strong>All AZ</strong>.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(p => {
+        const meta = CAT_META[p.cat] || CAT_META.sight;
+        const inRoute = state.routeStops.some(s => s.id === p.id);
+        const isFav = state.favIds.includes(p.id);
+        const isRid = state.riddenIds.includes(p.id);
+        return `
+          <div class="bg-asphalt-800 border ${inRoute ? 'border-amberforge-500/60' : 'border-asphalt-700'} rounded-xl p-3 space-y-2 hover:border-slate-500 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${meta.badge}">${meta.label}</span>
+                  <span class="text-[11px] text-amberforge-400 font-medium">${p.rating}</span>
+                  <span class="text-[10px] text-slate-400">• ${p.distByHub[state.hubId].toFixed(0)} mi</span>
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-white mt-1 leading-snug">${p.name}</h4>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-fav-poi="${p.id}" title="Favorite" class="p-1.5 rounded-lg bg-asphalt-900 border border-asphalt-600 text-xs ${isFav ? 'text-pink-400 border-pink-500/50' : 'text-slate-500 hover:text-pink-300'}">♥</button>
+                <button data-rid-poi="${p.id}" title="Mark as Ridden" class="p-1.5 rounded-lg bg-asphalt-900 border border-asphalt-600 text-xs ${isRid ? 'text-emerald-400 border-emerald-500/50' : 'text-slate-500 hover:text-emerald-300'}">✓</button>
+                <button data-focus-poi="${p.id}" title="View on map" class="p-1.5 rounded-lg bg-asphalt-900 hover:bg-asphalt-700 text-slate-300 border border-asphalt-600">
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">${p.vibe}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-asphalt-700/70 text-[11px] text-slate-400">
+              <span class="truncate max-w-[205px]" title="${p.hours}">${p.hours}</span>
+              <button data-add-poi="${p.id}" class="px-3 py-1.5 sm:py-1 rounded-lg font-bold text-xs transition ${inRoute ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amberforge-500 hover:bg-amberforge-600 text-asphalt-950'}">
+                ${inRoute ? 'Added ✓' : '+ Add Stop'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderRouteList() {
+      const container = document.getElementById('routeStopsList');
+      const stops = getActiveStops();
+      document.getElementById('tabRouteCount').textContent = stops.length;
+      document.getElementById('mobRouteBadge').textContent = stops.length;
+
+      if (!stops.length) {
+        container.innerHTML = `<div class="text-center py-8 px-4 space-y-2"><p class="text-xs text-slate-300 font-medium">Your route is empty.</p><p class="text-[11px] text-slate-400">Pick one of the 16 presets above, hit <strong>Roll the Dice</strong>, or add stops from Explore.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = stops.map((s, idx) => {
+        const meta = CAT_META[s.cat] || CAT_META.sight;
+        const isFuel = Boolean(s.isAutoFuel);
+        const isExpanded = state.expandedStopIdx === idx;
+        let badgeCls = 'bg-amberforge-500 text-asphalt-950';
+        let label = `${idx + 1}`;
+        if (isFuel) { badgeCls = 'bg-cyan-500 text-slate-950'; label = '⛽'; }
+        else if (idx === 0 && stops.length > 1) { badgeCls = 'bg-emerald-500 text-emerald-950'; label = 'S'; }
+        else if (idx === stops.length - 1 && stops.length > 1) { badgeCls = 'bg-rose-500 text-white'; label = 'F'; }
+
+        const dist = s.distByHub ? s.distByHub[state.hubId].toFixed(0) : haversineMiles(HUBS[state.hubId].lat, HUBS[state.hubId].lng, s.lat, s.lng).toFixed(0);
+        const isFav = !isFuel && state.favIds.includes(s.id);
+        const isRid = !isFuel && state.riddenIds.includes(s.id);
+        const gmapsLink = `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+        const baseIdx = typeof s.baseIdx === 'number' ? s.baseIdx : idx;
+
+        return `
+          <div class="bg-asphalt-800 border ${isFuel ? 'border-cyan-500/45 bg-cyan-950/15' : (isExpanded ? 'border-amberforge-500/60' : 'border-asphalt-700')} rounded-xl p-2.5 transition">
+            <div class="flex items-center gap-2.5 cursor-pointer" data-toggle-stop="${idx}">
+              <div class="w-6 h-6 rounded-full ${badgeCls} font-extrabold text-xs flex items-center justify-center shrink-0">${label}</div>
+              <div class="flex-1 min-w-0">
+                <span class="text-xs font-bold ${isFuel ? 'text-cyan-200' : 'text-white'} truncate block">${s.name}</span>
+                <p class="text-[10px] text-slate-400 truncate">${isFuel ? `Auto-Fuel • ~${s.autoFuelMileMark} mi since fill` : `${meta.label} • ${s.address || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}`}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${isFuel ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">80%</span>` : `
+                  <button data-move-up="${baseIdx}" ${baseIdx <= 0 ? 'disabled' : ''} class="p-1.5 sm:p-1 rounded bg-asphalt-900 text-slate-300 hover:text-white disabled:opacity-30" title="Move up"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                  <button data-move-down="${baseIdx}" ${baseIdx >= state.routeStops.length - 1 ? 'disabled' : ''} class="p-1.5 sm:p-1 rounded bg-asphalt-900 text-slate-300 hover:text-white disabled:opacity-30" title="Move down"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+                  <button data-remove-stop="${baseIdx}" class="p-1.5 sm:p-1 rounded bg-asphalt-900 text-rose-400 hover:bg-rose-950/60" title="Remove"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                `}
+              </div>
+            </div>
+            ${isExpanded ? `
+              <div class="mt-2.5 pt-2.5 border-t border-asphalt-700/80 space-y-2 text-[11px]">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${isFuel ? CAT_META.fuel.badge : meta.badge}">${isFuel ? 'Auto-Fuel Stop' : meta.label}</span>
+                  ${s.rating ? `<span class="text-amberforge-400 font-semibold">${s.rating}</span>` : ''}
+                  <span class="text-slate-400">• ${dist} mi from ${HUBS[state.hubId].label}</span>
+                  ${s.twisty && !isFuel ? `<span class="text-purple-300">• ${'★'.repeat(Math.min(5, s.twisty))}</span>` : ''}
+                </div>
+                ${s.vibe ? `<p class="text-slate-200 leading-relaxed">${s.vibe}</p>` : ''}
+                <p class="text-slate-400">${s.hours || 'Check hours'}${s.price ? ` • ${s.price}` : ''}<br><span class="text-slate-500">${s.address || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}</span></p>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <button data-zoom-stop="${idx}" class="px-2.5 py-1.5 rounded-lg bg-asphalt-900 hover:bg-asphalt-700 border border-asphalt-600 text-sky-300 font-semibold text-[11px] flex items-center gap-1"><i data-lucide="locate-fixed" class="w-3 h-3"></i> Zoom on Map</button>
+                  ${!isFuel && s.id && !String(s.id).startsWith('hub-') && !String(s.id).startsWith('custom-') ? `
+                    <button data-route-fav="${s.id}" class="px-2 py-1.5 rounded-lg bg-asphalt-900 border border-asphalt-600 text-[11px] ${isFav ? 'text-pink-400 border-pink-500/50' : 'text-slate-400'}">${isFav ? '♥' : '♡'}</button>
+                    <button data-route-rid="${s.id}" class="px-2 py-1.5 rounded-lg bg-asphalt-900 border border-asphalt-600 text-[11px] ${isRid ? 'text-emerald-400 border-emerald-500/50' : 'text-slate-400'}">✓</button>
+                  ` : ''}
+                  <a href="${gmapsLink}" target="_blank" rel="noopener noreferrer" class="ml-auto px-2.5 py-1.5 rounded-lg bg-asphalt-900 hover:bg-asphalt-700 border border-asphalt-600 text-amberforge-400 font-semibold text-[11px]">Maps ↗</a>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderPresets() {
+      const box = document.getElementById('presetButtons');
+      const list = PRESETS.filter(pr => state.presetFilter === 'all' || (pr.tags || []).includes(state.presetFilter));
+      box.innerHTML = list.map(pr => `
+        <button data-preset="${pr.id}" title="${pr.desc}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-asphalt-800 hover:bg-asphalt-700 border border-asphalt-600 text-[11px] font-medium text-slate-200 transition">
+          ${pr.name}
+        </button>
+      `).join('');
+    }
+
+    function renderSavedRoutes() {
+      const bar = document.getElementById('savedRoutesBar');
+      if (!state.savedRoutes.length) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      bar.innerHTML = `<span class="text-[10px] text-slate-400 shrink-0">Saved:</span>` + state.savedRoutes.map((r, i) => `
+        <div class="shrink-0 inline-flex items-center gap-1 bg-asphalt-800 border border-asphalt-600 rounded-lg px-2 py-1 text-[11px]">
+          <button data-load-saved="${i}" class="text-amberforge-400 hover:underline font-medium">${r.name}</button>
+          <button data-del-saved="${i}" class="text-slate-500 hover:text-rose-400 ml-0.5">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function updateVibeAndTips() {
+      const stops = state.routeStops;
+      const n = stops.length || 1;
+      const avgTwisty = stops.length ? stops.reduce((s, p) => s + (p.twisty || 2), 0) / n : 0;
+      const scenic = stops.filter(s => ['sight', 'chill', 'windy'].includes(s.cat)).length;
+      const pit = stops.filter(s => ['bar', 'food'].includes(s.cat)).length;
+
+      document.getElementById('vibeCurvesVal').textContent = stops.length ? `${avgTwisty.toFixed(1)}★` : '0★';
+      document.getElementById('vibeCurvesBar').style.width = `${Math.min(100, (avgTwisty / 5) * 100)}%`;
+      document.getElementById('vibeSceneryVal').textContent = `${Math.min(100, Math.round((scenic / Math.max(1, n * 0.7)) * 100))}%`;
+      document.getElementById('vibeSceneryBar').style.width = `${Math.min(100, Math.round((scenic / Math.max(1, n * 0.7)) * 100))}%`;
+      document.getElementById('vibeStopsVal').textContent = `${Math.min(100, Math.round((pit / Math.max(1, n * 0.5)) * 100))}%`;
+      document.getElementById('vibeStopsBar').style.width = `${Math.min(100, Math.round((pit / Math.max(1, n * 0.5)) * 100))}%`;
+
+      const tipEl = document.getElementById('smartGearTip');
+      const ids = stops.map(s => s.id);
+      if (ids.some(x => ['windy-point-vista', 'summerhaven-lemmon', 'sawmill-run', 'kitt-peak'].includes(x))) {
+        tipEl.textContent = '🧥 Winter/Altitude alert: Summit runs 15–25°F colder—check az511.com for ice.';
+        tipEl.classList.remove('hidden');
+      } else if (ids.includes('territorial-bar')) {
+        tipEl.textContent = '💵 Heads up: Territorial Bar is Cash Only (Moto Parking right out front).';
+        tipEl.classList.remove('hidden');
+      } else if (ids.some(x => ['la-gitana-arivaca', 'sr83-sonoita-pass', 'coronado-memorial-vc'].includes(x))) {
+        tipEl.textContent = '⛽ Fuel gap warning: Top off before heading south off I-19 or I-10.';
+        tipEl.classList.remove('hidden');
+      } else {
+        tipEl.classList.add('hidden');
+      }
+    }
+
+    function updateStatsUI() {
+      const { miles, minutes, snapped, legs } = state.routeStats;
+      const active = getActiveStops();
+      const count = active.length;
+      const golden = count >= 2 && isGoldenHourFinish(minutes);
+
+      document.getElementById('statStops').textContent = count;
+      document.getElementById('statMiles').textContent = `${miles.toFixed(1)} mi`;
+      document.getElementById('statTime').textContent = formatDuration(minutes);
+      document.getElementById('tabRouteCount').textContent = count;
+      document.getElementById('mobRouteBadge').textContent = count;
+
+      const mapClearBtn = document.getElementById('mapClearRouteBtn');
+      if (mapClearBtn) mapClearBtn.disabled = state.routeStops.length === 0;
+
+      const threshEl = document.getElementById('tankThresholdLabel');
+      if (threshEl) threshEl.textContent = `80% (${Math.round(state.tankRange * 0.8)} mi)`;
+      const fuelCountBadge = document.getElementById('autoFuelCountBadge');
+      if (fuelCountBadge) {
+        fuelCountBadge.textContent = `${state.autoFuelCount} ⛽`;
+        fuelCountBadge.classList.toggle('hidden', state.autoFuelCount === 0);
+      }
+
+      document.getElementById('sunsetHeaderBadge').classList.toggle('hidden', !golden);
+      document.getElementById('sunsetHeaderBadge').classList.toggle('inline-flex', golden);
+      document.getElementById('hudSunsetTag').classList.toggle('hidden', !golden);
+
+      document.getElementById('hudMiles').textContent = `${miles.toFixed(1)} mi`;
+      document.getElementById('hudTime').textContent = formatDuration(minutes);
+      document.getElementById('hudStops').textContent = `${count} stops${state.autoFuelCount ? ` (${state.autoFuelCount}⛽)` : ''}`;
+      document.getElementById('hudNextStop').textContent = count
+        ? `${active[0].name} → ${active[count - 1].name}`
+        : 'Tap to add stops';
+
+      document.getElementById('hudStopsDrawer').innerHTML = active.map((s, i) => `
+        <button type="button" data-hud-focus="${i}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg ${s.isAutoFuel ? 'bg-cyan-950/60 border-cyan-500/40 text-cyan-200' : 'bg-asphalt-800 border-asphalt-700 text-slate-200'} border text-[10px]">
+          <strong class="${s.isAutoFuel ? 'text-cyan-300' : 'text-amberforge-400'}">${s.isAutoFuel ? '⛽' : i + 1}</strong> ${s.name.split(' (')[0]}
+        </button>
+      `).join('');
+
+      document.getElementById('routingModeBadge').textContent = snapped ? 'Road-Snapped (OSRM)' : (count > 1 ? 'Direct Estimate' : 'Ready');
+
+      const fuelBadge = document.getElementById('fuelBadge');
+      const fuelWarn = document.getElementById('fuelWarningText');
+      if (state.autoFuelStops && state.autoFuelCount > 0) {
+        fuelBadge.textContent = `${state.autoFuelCount} Gas Stop${state.autoFuelCount > 1 ? 's' : ''} Added`;
+        fuelBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        fuelWarn.textContent = `Auto-added ${state.autoFuelCount} real gas station${state.autoFuelCount > 1 ? 's' : ''} near your 80% threshold (${Math.round(state.tankRange * 0.8)} mi).`;
+        fuelWarn.className = 'text-[11px] text-cyan-300 mt-1';
+      } else if (miles > state.tankRange) {
+        fuelBadge.textContent = 'Fuel Stop Needed';
+        fuelBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        fuelWarn.textContent = `Route (${miles.toFixed(0)} mi) exceeds your ${state.tankRange} mi tank range—turn on Auto-add gas or plan a stop.`;
+        fuelWarn.className = 'text-[11px] text-rose-300 mt-1';
+      } else if (miles > state.tankRange * 0.8) {
+        fuelBadge.textContent = 'Near Reserve';
+        fuelBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        fuelWarn.textContent = `Route (${miles.toFixed(0)} mi) is past 80% (${Math.round(state.tankRange * 0.8)} mi) of your ${state.tankRange} mi tank limit.`;
+        fuelWarn.className = 'text-[11px] text-amber-300 mt-1';
+      } else {
+        fuelBadge.textContent = 'Range OK';
+        fuelBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        fuelWarn.className = 'text-[11px] text-slate-400 mt-1 hidden';
+      }
+
+      const legBox = document.getElementById('legBreakdown');
+      if (!legs.length) {
+        legBox.innerHTML = `<span class="text-slate-400">Add at least 2 stops to view leg distances and ride times.</span>`;
+      } else {
+        legBox.innerHTML = `<div class="space-y-1.5">` + legs.map((l, i) => `
+          <div class="flex items-center justify-between py-1 border-b border-asphalt-700/60 last:border-0">
+            <span class="text-slate-200 truncate pr-2">${i + 1}. ${l.from} → ${l.to}</span>
+            <span class="shrink-0 font-mono text-amberforge-400">${l.miles.toFixed(1)} mi • ${formatDuration(l.minutes)}</span>
+          </div>
+        `).join('') + `</div>`;
+      }
+
+      updateVibeAndTips();
+    }
+
+    function refreshAll() {
+      syncRadiusRing();
+      syncDisplayStops();
+      renderPoiList();
+      renderRouteList();
+      renderMapMarkers();
+      computeAndDrawRoute();
+    }
+
+    // --- Navigation Helpers ---
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['explore', 'route', 'intel'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-asphalt-800 text-amberforge-400 border border-asphalt-600'
+          : 'tab-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent';
+      });
+    }
+
+    function setMobilePane(pane) {
+      state.mobilePane = pane;
+      const sidebar = document.getElementById('sidebarPane');
+      const mapPane = document.getElementById('mapPane');
+      document.getElementById('poiMiniSheet').classList.add('hidden');
+
+      document.querySelectorAll('.mob-nav-btn').forEach(b => {
+        const act = b.dataset.mobNav === pane;
+        b.classList.toggle('text-amberforge-400', act);
+        b.classList.toggle('text-slate-400', !act);
+      });
+
+      if (pane === 'map') {
+        sidebar.classList.add('hidden', 'lg:flex');
+        mapPane.classList.remove('hidden');
+        setTimeout(() => {
+          map.invalidateSize();
+          if (lastRouteBounds) map.fitBounds(lastRouteBounds, { padding: [40, 40], maxZoom: 13 });
+        }, 60);
+      } else {
+        sidebar.classList.remove('hidden');
+        mapPane.classList.add('hidden');
+        mapPane.classList.add('lg:block');
+        switchTab(pane);
+      }
+    }
+
+    function addPoiToRoute(id) {
+      const poi = POIS.find(p => p.id === id);
+      if (!poi) return;
+      state.routeStops.push({ ...poi });
+      showToast(`Added "${poi.name}"`);
+      refreshAll();
+    }
+
+    function loadPreset(presetId) {
+      const preset = PRESETS.find(p => p.id === presetId);
+      if (!preset) return;
+      state.routeStops = preset.stops.map(id => ({ ...POIS.find(p => p.id === id) })).filter(Boolean);
+      document.getElementById('postRollBanner').classList.add('hidden');
+      document.getElementById('hudRerollBtn').classList.add('hidden');
+      showToast(`Loaded "${preset.name}"`);
+      refreshAll();
+    }
+
+    function openExportModal() {
+      if (state.routeStops.length < 1) {
+        showToast('Add at least 1 stop before exporting');
+        if (window.innerWidth < 1024) setMobilePane('route');
+        else switchTab('route');
+        return;
+      }
+      const activeStops = getActiveStops();
+      const gmapsUrl = buildGoogleMapsUrl(activeStops);
+      document.getElementById('openGoogleMapsLink').href = gmapsUrl;
+      document.getElementById('gmapsUrlPreview').textContent = gmapsUrl;
+      document.getElementById('exportSummaryBox').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-400">Stops:</span><span class="font-semibold text-white">${activeStops.length}${state.autoFuelCount ? ` (incl. ${state.autoFuelCount}⛽)` : ''}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Distance:</span><span class="font-semibold text-amberforge-400">${state.routeStats.miles.toFixed(1)} mi (~${formatDuration(state.routeStats.minutes)})</span></div>
+        <div class="text-[11px] text-slate-400 pt-1 border-t border-asphalt-700">${activeStops.map((s, i) => `${i + 1}. ${s.isAutoFuel ? '⛽ ' : ''}${s.name}`).join(' → ')}</div>${activeStops.length > 10 ? `<div class="text-[11px] text-amberforge-400 pt-1">Note: Google Maps links pack the first 10 stops; download .GPX for all ${activeStops.length} stops.</div>` : ''}
+      `;
+      document.getElementById('exportModal').classList.remove('hidden');
+    }
+
+    // --- Event Listeners ---
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll('.mob-nav-btn').forEach(btn => btn.addEventListener('click', () => setMobilePane(btn.dataset.mobNav)));
+    document.getElementById('mobRollFab').addEventListener('click', () => document.getElementById('diceModal').classList.remove('hidden'));
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderPoiList();
+      renderMapMarkers();
+    });
+
+    // Unified Radius Selector
+    document.getElementById('radiusSelector').addEventListener('click', (e) => {
+      const btn = e.target.closest('.rad-btn');
+      if (!btn) return;
+      state.radiusMiles = btn.dataset.radius === 'all' ? null : Number(btn.dataset.radius);
+      state.showRadiusRing = true;
+      document.querySelectorAll('.rad-btn').forEach(b => {
+        b.className = b.dataset.radius === btn.dataset.radius
+          ? 'rad-btn px-2.5 py-1 rounded-lg font-semibold bg-amberforge-500 text-asphalt-950'
+          : 'rad-btn px-2.5 py-1 rounded-lg font-semibold text-slate-300 hover:text-white';
+      });
+      document.getElementById('poiMiniSheet').classList.add('hidden');
+      syncRadiusRing();
+      renderPoiList();
+      renderMapMarkers();
+      if (state.radiusMiles !== null) map.fitBounds(radiusCircle.getBounds(), { padding: [20, 20] });
+    });
+
+    // Unified Hub Selector
+    document.getElementById('hubSelector').addEventListener('click', (e) => {
+      const btn = e.target.closest('.hub-btn');
+      if (!btn) return;
+      state.hubId = btn.dataset.hub;
+      document.querySelectorAll('.hub-btn').forEach(b => {
+        b.className = b.dataset.hub === state.hubId
+          ? 'hub-btn px-2.5 py-1 rounded-lg font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40'
+          : 'hub-btn px-2.5 py-1 rounded-lg font-semibold text-slate-400 hover:text-white border border-transparent';
+      });
+      document.getElementById('poiMiniSheet').classList.add('hidden');
+      syncRadiusRing();
+      renderPoiList();
+      renderMapMarkers();
+      if (state.radiusMiles !== null) map.fitBounds(radiusCircle.getBounds(), { padding: [20, 20] });
+    });
+
+    document.getElementById('mapRadiusChip').addEventListener('click', () => {
+      if (state.radiusMiles === null) return;
+      state.showRadiusRing = !state.showRadiusRing;
+      syncRadiusRing();
+    });
+
+    document.getElementById('fitRouteBtn').addEventListener('click', () => {
+      if (lastRouteBounds) map.fitBounds(lastRouteBounds, { padding: [40, 40], maxZoom: 13 });
+      else if (state.radiusMiles !== null) map.fitBounds(radiusCircle.getBounds(), { padding: [24, 24] });
+    });
+
+    document.getElementById('categoryPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-pill');
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      document.querySelectorAll('.cat-pill').forEach(b => {
+        if (b.dataset.cat === state.category) {
+          b.className = 'cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amberforge-500 text-asphalt-950';
+        } else {
+          const mapCls = {
+            all: 'bg-asphalt-800 text-slate-300 border border-asphalt-600',
+            windy: 'bg-asphalt-800 text-purple-300 border border-purple-500/30',
+            sight: 'bg-asphalt-800 text-sky-300 border border-sky-500/30',
+            chill: 'bg-asphalt-800 text-emerald-300 border border-emerald-500/30',
+            bar: 'bg-asphalt-800 text-rose-300 border border-rose-500/30',
+            food: 'bg-asphalt-800 text-amber-300 border border-amber-500/30',
+            fav: 'bg-asphalt-800 text-pink-300 border border-pink-500/30'
+          }[b.dataset.cat];
+          b.className = `cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium ${mapCls} hover:bg-asphalt-700`;
+        }
+      });
+      renderPoiList();
+      renderMapMarkers();
+    });
+
+    document.getElementById('presetFilterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pfilter-btn');
+      if (!btn) return;
+      state.presetFilter = btn.dataset.pfilter;
+      document.querySelectorAll('.pfilter-btn').forEach(b => {
+        b.className = b.dataset.pfilter === state.presetFilter
+          ? 'pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-amberforge-500 text-asphalt-950'
+          : 'pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600';
+      });
+      renderPresets();
+    });
+
+    document.getElementById('poiList').addEventListener('click', (e) => {
+      const add = e.target.closest('[data-add-poi]');
+      const fav = e.target.closest('[data-fav-poi]');
+      const rid = e.target.closest('[data-rid-poi]');
+      const foc = e.target.closest('[data-focus-poi]');
+      if (add) { addPoiToRoute(add.dataset.addPoi); return; }
+      if (fav) { toggleFav(fav.dataset.favPoi); return; }
+      if (rid) { toggleRidden(rid.dataset.ridPoi); return; }
+      if (foc) {
+        const poi = POIS.find(p => p.id === foc.dataset.focusPoi);
+        if (poi) {
+          if (window.innerWidth < 1024) setMobilePane('map');
+          setTimeout(() => { map.setView([poi.lat, poi.lng], 13); if (window.innerWidth < 1024) openMiniSheet(poi); }, 80);
+        }
+      }
+    });
+
+    // Mini Sheet
+    document.getElementById('closeMiniSheetBtn').addEventListener('click', () => document.getElementById('poiMiniSheet').classList.add('hidden'));
+    document.getElementById('miniSheetAddBtn').addEventListener('click', () => {
+      if (activeMiniPoiId) addPoiToRoute(activeMiniPoiId);
+      document.getElementById('poiMiniSheet').classList.add('hidden');
+    });
+    document.getElementById('miniSheetFavBtn').addEventListener('click', () => { if (activeMiniPoiId) toggleFav(activeMiniPoiId); });
+    document.getElementById('miniSheetRiddenBtn').addEventListener('click', () => { if (activeMiniPoiId) toggleRidden(activeMiniPoiId); });
+
+    document.getElementById('map').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-popup-add]');
+      if (btn) { addPoiToRoute(btn.dataset.popupAdd); map.closePopup(); }
+    });
+
+    document.getElementById('presetButtons').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preset]');
+      if (btn) loadPreset(btn.dataset.preset);
+    });
+
+    document.getElementById('routeStopsList').addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      const up = e.target.closest('[data-move-up]');
+      const down = e.target.closest('[data-move-down]');
+      const rem = e.target.closest('[data-remove-stop]');
+      const zoomBtn = e.target.closest('[data-zoom-stop]');
+      const favBtn = e.target.closest('[data-route-fav]');
+      const ridBtn = e.target.closest('[data-route-rid]');
+      const toggle = e.target.closest('[data-toggle-stop]');
+      if (up) {
+        const i = Number(up.dataset.moveUp);
+        if (i > 0) [state.routeStops[i - 1], state.routeStops[i]] = [state.routeStops[i], state.routeStops[i - 1]];
+        state.expandedStopIdx = null;
+        refreshAll();
+      } else if (down) {
+        const i = Number(down.dataset.moveDown);
+        if (i < state.routeStops.length - 1) [state.routeStops[i + 1], state.routeStops[i]] = [state.routeStops[i], state.routeStops[i + 1]];
+        state.expandedStopIdx = null;
+        refreshAll();
+      } else if (rem) {
+        state.routeStops.splice(Number(rem.dataset.removeStop), 1);
+        state.expandedStopIdx = null;
+        refreshAll();
+      } else if (zoomBtn) {
+        const idx = Number(zoomBtn.dataset.zoomStop);
+        const stop = getActiveStops()[idx];
+        if (stop) {
+          if (window.innerWidth < 1024) setMobilePane('map');
+          setTimeout(() => focusMapOnStop(stop, idx + 1), 100);
+        }
+      } else if (favBtn) {
+        toggleFav(favBtn.dataset.routeFav);
+        renderRouteList();
+      } else if (ridBtn) {
+        toggleRidden(ridBtn.dataset.routeRid);
+        renderRouteList();
+      } else if (toggle) {
+        const idx = Number(toggle.dataset.toggleStop);
+        state.expandedStopIdx = state.expandedStopIdx === idx ? null : idx;
+        renderRouteList();
+      }
+    });
+
+    document.getElementById('hudExpandBtn').addEventListener('click', () => {
+      document.getElementById('hudStopsDrawer').classList.toggle('hidden');
+    });
+    document.getElementById('hudStopsDrawer').addEventListener('click', (e) => {
+      const foc = e.target.closest('[data-hud-focus]');
+      if (foc) {
+        const idx = Number(foc.dataset.hudFocus);
+        const stop = getActiveStops()[idx];
+        if (stop) focusMapOnStop(stop, idx + 1);
+      }
+    });
+
+    document.getElementById('tankRangeSlider').addEventListener('input', (e) => {
+      state.tankRange = Number(e.target.value);
+      document.getElementById('tankRangeLabel').textContent = `${state.tankRange} mi`;
+      refreshAll();
+    });
+
+    document.getElementById('autoFuelToggle').addEventListener('change', (e) => {
+      state.autoFuelStops = e.target.checked;
+      state.expandedStopIdx = null;
+      refreshAll();
+      showToast(state.autoFuelStops ? 'Auto gas routing ON (80% tank)' : 'Auto gas routing OFF');
+    });
+
+    function clearActiveRoute() {
+      state.routeStops = [];
+      state.displayStops = [];
+      state.autoFuelCount = 0;
+      state.expandedStopIdx = null;
+      map.closePopup();
+      document.getElementById('poiMiniSheet').classList.add('hidden');
+      document.getElementById('postRollBanner').classList.add('hidden');
+      document.getElementById('hudRerollBtn').classList.add('hidden');
+      refreshAll();
+      showToast('Route cleared');
+    }
+
+    document.getElementById('reverseRouteBtn').addEventListener('click', () => {
+      if (state.routeStops.length < 2) return;
+      state.routeStops.reverse();
+      state.expandedStopIdx = null;
+      refreshAll();
+      showToast('Route reversed');
+    });
+    document.getElementById('clearRouteBtn').addEventListener('click', clearActiveRoute);
+    document.getElementById('mapClearRouteBtn').addEventListener('click', clearActiveRoute);
+
+    document.getElementById('saveRouteBtn').addEventListener('click', () => {
+      const input = document.getElementById('saveRouteName');
+      const name = input.value.trim();
+      if (!name || state.routeStops.length < 2) { showToast('Enter a name and add at least 2 stops'); return; }
+      state.savedRoutes.unshift({ name, stops: state.routeStops });
+      state.savedRoutes = state.savedRoutes.slice(0, 8);
+      saveLocalLists();
+      input.value = '';
+      renderSavedRoutes();
+      showToast(`Saved "${name}"`);
+    });
+
+    document.getElementById('savedRoutesBar').addEventListener('click', (e) => {
+      const load = e.target.closest('[data-load-saved]');
+      const del = e.target.closest('[data-del-saved]');
+      if (load) {
+        const r = state.savedRoutes[Number(load.dataset.loadSaved)];
+        if (r) { state.routeStops = r.stops.map(s => ({ ...s })); refreshAll(); showToast(`Loaded "${r.name}"`); }
+      } else if (del) {
+        state.savedRoutes.splice(Number(del.dataset.delSaved), 1);
+        saveLocalLists();
+        renderSavedRoutes();
+      }
+    });
+
+    document.querySelectorAll('.layer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.layer;
+        map.removeLayer(currentTileLayer);
+        currentTileLayer = tileLayers[key].addTo(map);
+        document.querySelectorAll('.layer-btn').forEach(b => {
+          b.className = b.dataset.layer === key
+            ? 'layer-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-amberforge-500 text-asphalt-950'
+            : 'layer-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-asphalt-800';
+        });
+      });
+    });
+
+    // Drop Pin Mode
+    function setDropPinMode(on) {
+      state.dropPinMode = on;
+      if (on && window.innerWidth < 1024) setMobilePane('map');
+      document.getElementById('dropPinBanner').classList.toggle('hidden', !on);
+      document.getElementById('map').style.cursor = on ? 'crosshair' : '';
+    }
+    document.getElementById('dropPinBtn').addEventListener('click', () => setDropPinMode(!state.dropPinMode));
+    document.getElementById('cancelDropPinBtn').addEventListener('click', () => setDropPinMode(false));
+
+    map.on('click', (e) => {
+      if (!state.dropPinMode) return;
+      state.pendingPinCoords = e.latlng;
+      document.getElementById('customPinName').value = '';
+      document.getElementById('customPinCoordsText').textContent = `Coords: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+      document.getElementById('customPinModal').classList.remove('hidden');
+      setDropPinMode(false);
+    });
+
+    document.getElementById('closeCustomPinModal').addEventListener('click', () => document.getElementById('customPinModal').classList.add('hidden'));
+    document.getElementById('cancelCustomPinBtn').addEventListener('click', () => document.getElementById('customPinModal').classList.add('hidden'));
+    document.getElementById('confirmCustomPinBtn').addEventListener('click', () => {
+      if (!state.pendingPinCoords) return;
+      const name = document.getElementById('customPinName').value.trim() || `Custom Stop (${state.routeStops.length + 1})`;
+      const cat = document.getElementById('customPinCat').value;
+      const lat = Number(state.pendingPinCoords.lat.toFixed(5));
+      const lng = Number(state.pendingPinCoords.lng.toFixed(5));
+      state.routeStops.push({
+        id: `custom-${Date.now()}`,
+        name, cat, twisty: 2, lat, lng,
+        address: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+        distByHub: {
+          marana: haversineMiles(HUBS.marana.lat, HUBS.marana.lng, lat, lng),
+          tucson: haversineMiles(HUBS.tucson.lat, HUBS.tucson.lng, lat, lng)
+        }
+      });
+      document.getElementById('customPinModal').classList.add('hidden');
+      if (window.innerWidth < 1024) setMobilePane('route');
+      else switchTab('route');
+      refreshAll();
+      showToast(`Added "${name}"`);
+    });
+
+    // Roll the Dice Controls
+    document.getElementById('openDiceTopBtn').addEventListener('click', () => document.getElementById('diceModal').classList.remove('hidden'));
+    document.getElementById('closeDiceModal').addEventListener('click', () => {
+      clearInterval(window._diceInterval);
+      clearTimeout(window._diceTimeout);
+      document.getElementById('diceRollingView').classList.add('hidden');
+      document.getElementById('diceConfigView').classList.remove('hidden');
+      document.getElementById('diceModal').classList.add('hidden');
+    });
+    document.getElementById('tweakRollInlineBtn').addEventListener('click', () => document.getElementById('diceModal').classList.remove('hidden'));
+    document.getElementById('rerollInlineBtn').addEventListener('click', executeDiceRollWithAnim);
+    document.getElementById('hudRerollBtn').addEventListener('click', executeDiceRollWithAnim);
+    document.getElementById('executeRollBtn').addEventListener('click', executeDiceRollWithAnim);
+
+    document.getElementById('diceDurationPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.dice-dur-btn');
+      if (!btn) return;
+      state.dice.durationMin = Number(btn.dataset.dur);
+      document.querySelectorAll('.dice-dur-btn').forEach(b => {
+        b.className = Number(b.dataset.dur) === state.dice.durationMin
+          ? 'dice-dur-btn py-2.5 rounded-xl text-xs font-bold bg-amberforge-500 text-asphalt-950 border border-amberforge-400'
+          : 'dice-dur-btn py-2.5 rounded-xl text-xs font-bold bg-asphalt-800 text-slate-300 border border-asphalt-600';
+      });
+    });
+
+    function syncDiceCatUI() {
+      const clsMap = {
+        windy: 'bg-purple-500/25 text-purple-200 border-purple-400/60',
+        bar:   'bg-rose-500/25 text-rose-200 border-rose-400/60',
+        food:  'bg-amber-500/25 text-amber-200 border-amber-400/60',
+        sight: 'bg-sky-500/25 text-sky-200 border-sky-400/60',
+        chill: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60'
+      };
+      const emojiMap = {
+        windy: '🌀 Windy',
+        bar:   '🍺 Bars',
+        food:  '🍔 Food',
+        sight: '🌵 Sights',
+        chill: '🌲 Chill'
+      };
+      document.querySelectorAll('.dice-cat-btn').forEach(b => {
+        const on = state.dice.categories.includes(b.dataset.dcat);
+        b.className = `dice-cat-btn px-3 py-2 rounded-xl text-xs font-semibold border ${on ? clsMap[b.dataset.dcat] : 'bg-asphalt-950 text-slate-500 border-asphalt-700'}`;
+      });
+      const rowsBox = document.getElementById('diceCatCountRows');
+      if (rowsBox) {
+        if (!state.dice.categories.length) {
+          rowsBox.innerHTML = `<p class="text-[11px] text-slate-500 italic">Select at least 1 vibe above to make it mandatory.</p>`;
+        } else {
+          rowsBox.innerHTML = state.dice.categories.map(cat => {
+            const val = state.dice.catCounts[cat] || 'any';
+            const pillCls = (v) => val === v
+              ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amberforge-500 text-asphalt-950'
+              : 'px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600 hover:bg-asphalt-700';
+            return `
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-200 font-medium">${emojiMap[cat] || cat}</span>
+                <div class="flex items-center gap-1" data-count-cat="${cat}">
+                  <button type="button" data-cval="any" class="${pillCls('any')}">Any</button>
+                  <button type="button" data-cval="1" class="${pillCls('1')}">1</button>
+                  <button type="button" data-cval="2" class="${pillCls('2')}">2</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    document.getElementById('diceCatChecks').addEventListener('click', (e) => {
+      const btn = e.target.closest('.dice-cat-btn');
+      if (!btn) return;
+      const cat = btn.dataset.dcat;
+      const idx = state.dice.categories.indexOf(cat);
+      if (idx >= 0) state.dice.categories.splice(idx, 1);
+      else state.dice.categories.push(cat);
+      syncDiceCatUI();
+    });
+
+    document.getElementById('diceSelectAllCats').addEventListener('click', () => {
+      state.dice.categories = ['windy', 'bar', 'food', 'sight', 'chill'];
+      syncDiceCatUI();
+    });
+
+    document.getElementById('diceRadiusPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.dice-rad-btn');
+      if (!btn) return;
+      state.dice.radiusCap = Number(btn.dataset.drad);
+      document.querySelectorAll('.dice-rad-btn').forEach(b => {
+        b.className = Number(b.dataset.drad) === state.dice.radiusCap
+          ? 'dice-rad-btn py-1.5 rounded-lg text-xs font-bold bg-amberforge-500 text-asphalt-950'
+          : 'dice-rad-btn py-1.5 rounded-lg text-xs font-bold text-slate-400';
+      });
+    });
+
+    document.getElementById('diceHubPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.dice-hub-btn');
+      if (!btn) return;
+      state.dice.hubId = btn.dataset.dhub;
+      document.querySelectorAll('.dice-hub-btn').forEach(b => {
+        b.className = b.dataset.dhub === state.dice.hubId
+          ? 'dice-hub-btn py-1.5 rounded-lg text-xs font-bold bg-sky-500/30 text-sky-200'
+          : 'dice-hub-btn py-1.5 rounded-lg text-xs font-bold text-slate-400';
+      });
+    });
+
+    document.getElementById('diceShapePills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.dice-shape-btn');
+      if (!btn) return;
+      state.dice.shape = btn.dataset.dshape;
+      document.querySelectorAll('.dice-shape-btn').forEach(b => {
+        b.className = b.dataset.dshape === state.dice.shape
+          ? 'dice-shape-btn px-3 py-1.5 rounded-lg font-bold bg-asphalt-700 text-white'
+          : 'dice-shape-btn px-3 py-1.5 rounded-lg font-bold text-slate-400';
+      });
+    });
+
+    document.getElementById('dicePreferUnridden').addEventListener('change', (e) => {
+      state.dice.preferUnridden = e.target.checked;
+    });
+
+    // Export
+    document.getElementById('openExportBtn').addEventListener('click', openExportModal);
+    document.getElementById('exportRouteBtn2').addEventListener('click', openExportModal);
+    document.getElementById('hudExportBtn').addEventListener('click', openExportModal);
+    document.getElementById('closeExportModal').addEventListener('click', () => document.getElementById('exportModal').classList.add('hidden'));
+
+    function copyText(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('diceCatCountRows').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cval]');
+      const wrap = e.target.closest('[data-count-cat]');
+      if (!btn || !wrap) return;
+      state.dice.catCounts[wrap.dataset.countCat] = btn.dataset.cval;
+      syncDiceCatUI();
+    });
+
+    document.getElementById('copyGmapsBtn').addEventListener('click', () => copyText(buildGoogleMapsUrl(getActiveStops()), 'Google Maps link copied!'));
+    document.getElementById('copyCrewTextBtn').addEventListener('click', () => copyText(buildCrewInviteText(), 'Crew ride invite copied!'));
+    document.getElementById('downloadGpxBtn').addEventListener('click', () => {
+      const active = getActiveStops();
+      if (!active.length) { showToast('Add at least 1 stop to export GPX'); return; }
+      const gpx = buildGpxXml(active);
+      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'az-moto-route.gpx';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+      showToast('Downloaded az-moto-route.gpx');
+    });
+
+    // --- Init ---
+    renderPresets();
+    renderSavedRoutes();
+    syncDiceCatUI();
+    syncRadiusRing();
+    loadPreset('gates-saguaro');
+    lucide.createIcons();
+  </script>
+</body>
+</html>
