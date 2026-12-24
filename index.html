@@ -77,7 +77,7 @@
       </div>
       <div class="min-w-0">
         <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight truncate">AZ Moto Route Builder</h1>
-        <p class="text-[11px] text-slate-400 hidden md:block">Marana &amp; Tucson • 50 / 100-Mi Radius • Forum-Verified Routes</p>
+        <p class="text-[11px] text-slate-400 hidden md:block">Marana &amp; Tucson • 50 / 100-Mi Radius • Local Routes</p>
       </div>
     </div>
 
@@ -172,6 +172,8 @@
           <!-- Category Vibe Pills + Fav Filter -->
           <div id="categoryPills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button data-cat="all" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amberforge-500 text-asphalt-950">All</button>
+            <button data-cat="gem" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-teal-300 border border-teal-500/30 hover:bg-asphalt-700">💎 Local Gems</button>
+            <button data-cat="mine" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-orange-300 border border-orange-500/30 hover:bg-asphalt-700">📍 My Spots</button>
             <button data-cat="windy" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-purple-300 border border-purple-500/30 hover:bg-asphalt-700">Windy Roads</button>
             <button data-cat="bar" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-rose-300 border border-rose-500/30 hover:bg-asphalt-700">Bars &amp; Saloons</button>
             <button data-cat="food" class="cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium bg-asphalt-800 text-amber-300 border border-amber-500/30 hover:bg-asphalt-700">Food &amp; Coffee</button>
@@ -200,14 +202,14 @@
           </div>
         </div>
 
-        <!-- Curated & Forum-Verified Presets -->
+        <!-- Curated & Forum-Sourced Presets -->
         <div class="p-3 border-b border-asphalt-700 shrink-0 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Forum &amp; Local Routes (16)</span>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Forum &amp; Local Routes (<span id="presetCount"></span>)</span>
             <span id="routingModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-asphalt-800 text-slate-300 border border-asphalt-600">Road-Snapped</span>
           </div>
           <div id="presetFilterBar" class="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
-            <button data-pfilter="all" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-amberforge-500 text-asphalt-950">All (16)</button>
+            <button data-pfilter="all" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-amberforge-500 text-asphalt-950">All</button>
             <button data-pfilter="local50" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">50-Mi Local</button>
             <button data-pfilter="range100" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">50–100 Mi</button>
             <button data-pfilter="twisty" class="pfilter-btn shrink-0 px-2 py-1 rounded-md text-[10px] font-semibold bg-asphalt-800 text-slate-300 border border-asphalt-600">Twisties</button>
@@ -294,7 +296,7 @@
           </ul>
         </div>
 
-        <!-- Forum-Verified Do-Not-Route Warnings -->
+        <!-- Forum-Sourced Do-Not-Route Warnings -->
         <div class="bg-asphalt-800 border border-asphalt-700 rounded-xl p-3 space-y-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-amberforge-400 flex items-center gap-1.5">
             <i data-lucide="triangle-alert" class="w-4 h-4"></i> Forum &amp; Cruiser Alerts (r/Tucson, ADVrider)
@@ -319,10 +321,10 @@
 
         <div class="bg-asphalt-800 border border-asphalt-700 rounded-xl p-3 space-y-1.5">
           <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-            <i data-lucide="badge-check" class="w-4 h-4"></i> Multi-Agent Verification Status
+            <i data-lucide="badge-check" class="w-4 h-4"></i> About This Data
           </h3>
           <p class="text-[11px] text-slate-300 leading-relaxed" id="qaSignoffText">
-            Verified via multi-agent pipeline: AZ Forum Route Researcher, AZ Biker POI Scout (71 POIs, 16 presets), Moto App UX Architect, Data Accuracy Auditor (6/6 PASS), Mobile UX QA Auditor (all fixes applied), and Final Release Reviewer.
+            Spots with a Source link were researched and fact-checked in December 2026. Most older pins were checked against OpenStreetMap, but hours and open status are not all confirmed. Call ahead, and never count on a single gas stop.
           </p>
         </div>
       </section>
@@ -440,6 +442,7 @@
       </div>
       <p id="miniSheetVibe" class="text-xs text-slate-300 leading-relaxed"></p>
       <p id="miniSheetHours" class="text-[11px] text-slate-400"></p>
+      <div id="miniSheetExtras" class="flex items-center gap-2 text-[11px]"></div>
       <div class="grid grid-cols-4 gap-2 pt-1">
         <button id="miniSheetAddBtn" type="button" class="col-span-2 py-2.5 rounded-xl bg-amberforge-500 text-asphalt-950 font-bold text-xs">+ Add Stop</button>
         <button id="miniSheetFavBtn" type="button" class="py-2.5 rounded-xl bg-asphalt-800 border border-asphalt-600 text-pink-300 font-semibold text-xs flex items-center justify-center gap-1">♥</button>
@@ -521,7 +524,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-0.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div class="flex bg-asphalt-950 p-0.5 rounded-xl border border-asphalt-700 text-[11px]" id="diceShapePills">
             <button data-dshape="loop" class="dice-shape-btn px-3 py-1.5 rounded-lg font-bold bg-asphalt-700 text-white">Round-Trip Loop</button>
             <button data-dshape="oneway" class="dice-shape-btn px-3 py-1.5 rounded-lg font-bold text-slate-400">One-Way</button>
@@ -529,6 +532,10 @@
           <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
             <input id="dicePreferUnridden" type="checkbox" class="accent-emerald-500 w-4 h-4 rounded" />
             <span>Prefer un-ridden</span>
+          </label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+            <input id="diceGemsFirst" type="checkbox" class="accent-teal-500 w-4 h-4 rounded" />
+            <span>💎 Gems first</span>
           </label>
         </div>
 
@@ -564,6 +571,15 @@
             <option value="food">Food / Coffee</option>
           </select>
         </div>
+        <div>
+          <label for="customPinNote" class="block text-[11px] text-slate-400 mb-1">Note (optional)</label>
+          <input id="customPinNote" type="text" maxlength="200" placeholder="What makes it worth the stop?" class="w-full bg-asphalt-800 border border-asphalt-600 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amberforge-500" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="customPinKeep" type="checkbox" checked class="accent-amber-500 w-4 h-4 rounded" />
+          <span>Keep in My Spots (saved in this browser)</span>
+        </label>
+        <p class="text-[10px] text-slate-500">Drawing a route sends its stop coordinates to a public routing service.</p>
         <p id="customPinCoordsText" class="text-[11px] text-slate-400 font-mono"></p>
       </div>
       <div class="flex justify-end gap-2">
@@ -626,7 +642,7 @@
       tucson: { id: 'tucson', label: 'Tucson', lat: 32.2226, lng: -110.9747 }
     };
 
-    // --- Verified Arizona Motorcycle POIs (50-mi + 50–100mi + AZ Legends) ---
+    // --- Arizona Motorcycle POIs (50-mi + 50–100mi + AZ Legends) ---
     // Deduplicated and upgraded with AZ Biker POI Scout & AZ Forum Route Researcher data (Dec 2026)
     const POIS = [
       // === WINDY ROADS & TWISTIES ===
@@ -640,26 +656,26 @@
       { id: 'mule-pass-tunnel', name: 'Mule Pass Tunnel (SR-80 into Bisbee)', cat: 'windy', lat: 31.4578, lng: -109.9422, twisty: 4, address: 'AZ-80, Bisbee, AZ (5,894 ft)', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'Sweeping mountain highway climb into the historic 1,400-ft tunnel emerging right above Old Bisbee.' },
       { id: 'superior-us60-jct', name: 'Superior / Apache Leap Pass (US-60)', cat: 'windy', lat: 33.2889, lng: -111.1039, twisty: 4, address: 'US-60 / AZ-177, Superior, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'Dramatic cliff geology connecting SR-177 to Queen Creek Canyon tunnels toward Globe.' },
       { id: 'tortilla-flat', name: 'Tortilla Flat & Superstition Saloon (SR-88)', cat: 'bar', lat: 33.5264, lng: -111.3899, twisty: 5, address: '1 Main St, Tortilla Flat, AZ 85190', rating: '4.6 ★ (7,485)', hours: 'Mon–Fri 10 AM–6 PM, Sat–Sun 8 AM–6 PM', price: '$10–20', vibe: 'Infamous Apache Trail canyon curves to the 1904 stagecoach stop with horse-saddle bar stools & killer chili.' },
-      { id: 'jerome-haunted-burger', name: 'Jerome & Haunted Hamburger (AZ-89A)', cat: 'windy', lat: 34.7471, lng: -112.1075, twisty: 5, address: '410 Clark St, Jerome, AZ 86331', rating: '4.6 ★ (7,419)', hours: 'Daily 11 AM–9 PM', price: '$10–30', vibe: 'Mingus Mountain switchbacks into historic hillside mining town with #1 AZ burgers & red rock views.' },
+      { id: 'jerome-haunted-burger', name: 'Jerome & Haunted Hamburger (AZ-89A)', cat: 'windy', lat: 34.75017, lng: -112.11602, twisty: 5, address: '410 Clark St, Jerome, AZ 86331', rating: '4.6 ★ (7,419)', hours: 'Daily 11 AM–9 PM', price: '$10–30', vibe: 'Mingus Mountain switchbacks into historic hillside mining town with #1 AZ burgers & red rock views.' },
       { id: 'oak-creek-canyon', name: 'Oak Creek Canyon (AZ-89A Sedona)', cat: 'windy', lat: 34.9360, lng: -111.7444, twisty: 5, address: 'AZ-89A, Sedona, AZ', rating: '4.9 ★', hours: 'Open 24h', price: 'Free', vibe: 'Shaded pine canyon switchbacks north of Sedona—one of Arizona\'s all-time classic rides.' },
-      { id: 'salt-river-canyon', name: 'Salt River Canyon Scenic Drive (US-60)', cat: 'windy', lat: 33.3936, lng: -110.7411, twisty: 5, address: 'US-60, Globe to Show Low, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: '87-mile steep canyon descent and climb starting from Globe with sweeping gorge vistas.' },
+      { id: 'salt-river-canyon', name: 'Salt River Canyon Scenic Drive (US-60)', cat: 'windy', lat: 33.7979, lng: -110.5043, twisty: 5, address: 'US-60 at the Salt River bridge, north of Globe, AZ', rating: '4.8 ★', hours: 'Open 24h', price: 'Free', vibe: 'Steep switchbacks down to the Salt River bridge and back up on US-60. Pin marks the bridge; services are scarce between Globe and Show Low.' },
       { id: 'coronado-trail-alpine', name: 'Coronado Trail / Alpine (US-191)', cat: 'windy', lat: 33.8492, lng: -109.1469, twisty: 5, address: 'US-191, Alpine, AZ 85920', rating: '4.9 ★', hours: 'Open 24h (Seasonal snow)', price: 'Free', vibe: '8,050 ft pine country at the northern end of Arizona\'s legendary 460+ curve US-191 corridor.' },
 
       // === SIGHTS & OVERLOOKS ===
-      { id: 'saguaro-west', name: 'Saguaro National Park West (Kinney Rd)', cat: 'sight', lat: 32.2500, lng: -111.2000, twisty: 3, address: '2700 N Kinney Rd, Tucson, AZ 85743', rating: '4.8 ★', hours: 'Daylight hours', price: 'Park Pass', vibe: 'Sweeping desert curves past dense giant saguaro forests right west of Gates Pass.' },
-      { id: 'old-tucson-kinney', name: 'Old Tucson & Tucson Mtn Park', cat: 'sight', lat: 32.1914, lng: -111.1280, twisty: 3, address: '201 S Kinney Rd, Tucson, AZ 85735', rating: '4.5 ★', hours: 'Seasonal hours', price: 'Sightseeing', vibe: 'Old West movie-set corridor along Kinney Rd—westside loop staple connecting to Gates Pass.' },
+      { id: 'saguaro-west', name: 'Saguaro National Park West (Kinney Rd)', cat: 'sight', lat: 32.25436, lng: -111.19723, twisty: 3, address: '2700 N Kinney Rd, Tucson, AZ 85743', rating: '4.8 ★', hours: 'Daylight hours', price: 'Park Pass', vibe: 'Sweeping desert curves past dense giant saguaro forests right west of Gates Pass.' },
+      { id: 'old-tucson-kinney', name: 'Old Tucson & Tucson Mtn Park', cat: 'sight', lat: 32.21803, lng: -111.1292, twisty: 3, address: '201 S Kinney Rd, Tucson, AZ 85735', rating: '4.5 ★', hours: 'Seasonal hours', price: 'Sightseeing', vibe: 'Old West movie-set corridor along Kinney Rd—westside loop staple connecting to Gates Pass.' },
       { id: 'san-xavier-mission', name: 'Mission San Xavier del Bac', cat: 'sight', lat: 32.1070, lng: -111.0080, twisty: 2, address: '1950 W San Xavier Rd, Tucson, AZ 85746', rating: '4.8 ★', hours: 'Daily 7 AM–5 PM', price: 'Free', vibe: '1783 "White Dove of the Desert" Spanish mission just south of Tucson via Mission Rd.' },
       { id: 'picacho-peak', name: 'Picacho Peak State Park', cat: 'sight', lat: 32.6458, lng: -111.4011, twisty: 2, address: '15520 Picacho Peak Rd, Picacho, AZ 85141', rating: '4.7 ★', hours: 'Daily 5 AM–10 PM', price: '$7/vehicle', vibe: '1,500-ft volcanic spire NW of Marana—great quick desert cruiser stretch & spring wildflowers.' },
       { id: 'texas-canyon-rest', name: 'Texas Canyon Rest Area (I-10 East)', cat: 'sight', lat: 32.059722, lng: -110.076111, twisty: 2, address: 'I-10 Eastbound MP 320, Dragoon, AZ 85609', rating: '4.6 ★ (3,280)', hours: 'Open 24h', price: 'Free', vibe: 'Dramatic giant boulder formations for moto photo ops, water fill-up, restrooms, and picnic stretch.' },
       { id: 'kartchner-caverns', name: 'Kartchner Caverns State Park (SR-90)', cat: 'sight', lat: 31.8356, lng: -110.3436, twisty: 3, address: 'AZ-90, Benson, AZ (4,700 ft)', rating: '4.8 ★', hours: 'Daily 7:30 AM–6 PM', price: 'Park Fee', vibe: 'High-desert SR-90 sweeper waypoint linking Benson south toward Sierra Vista & Tombstone.' },
-      { id: 'fairbank-ghost-town', name: 'Fairbank Historic Townsite (BLM)', cat: 'sight', lat: 31.7167, lng: -110.1833, twisty: 2, address: 'AZ-82 (West of Tombstone), AZ', rating: '4.6 ★', hours: 'Daylight hours', price: 'Free', vibe: 'Restored 1880s railroad ghost town with shaded San Pedro River cottonwoods right off SR-82.' },
+      { id: 'fairbank-ghost-town', name: 'Fairbank Historic Townsite (BLM)', cat: 'sight', lat: 31.72322, lng: -110.18853, twisty: 2, address: 'AZ-82 (West of Tombstone), AZ', rating: '4.6 ★', hours: 'Daylight hours', price: 'Free', vibe: 'Restored 1880s railroad ghost town with shaded San Pedro River cottonwoods right off SR-82.' },
       { id: 'kitt-peak', name: 'Kitt Peak National Observatory (SR-386)', cat: 'sight', lat: 31.9583, lng: -111.5967, twisty: 4, address: 'AZ-386, Sells, AZ 85634 (6,877 ft)', rating: '4.8 ★', hours: 'Daily 9 AM–4/5 PM', price: 'Free drive', vibe: '12-mi smooth paved climb on Tohono O\'odham Nation land. Zero services on mountain—fuel up first.' },
       { id: 'coronado-memorial-vc', name: 'Coronado Nat\'l Memorial VC', cat: 'sight', lat: 31.34621, lng: -110.25342, twisty: 3, address: '4101 E Montezuma Canyon Rd, Hereford, AZ', rating: '4.8 ★', hours: 'Daily 8 AM–4 PM', price: 'Free', vibe: 'Borderlands canyon overlook south of Sierra Vista. NOTE: Turn around here on cruisers—pavement ends past VC.' },
       { id: 'boyce-thompson', name: 'Boyce Thompson Arboretum (Superior)', cat: 'sight', lat: 33.2793, lng: -111.1610, twisty: 3, address: '37615 E Arboretum Way, Superior, AZ 85173', rating: '4.8 ★', hours: 'Daily 8 AM–5 PM', price: 'Admission', vibe: 'Historic 1924 desert botanical garden along the Superior/Globe mining-town loop.' },
 
       // === CHILL SPOTS & SHADE ===
       { id: 'marana-hub', name: 'Marana Home Launch (I-10 / El Rio)', cat: 'chill', lat: 32.4200, lng: -111.1600, twisty: 1, address: 'Marana, AZ 85653', rating: 'Hub', hours: '24/7', price: '—', vibe: 'Marana launch point at 2,041 ft with fast access to Picture Rocks, Gates Pass, Oracle, and Picacho.' },
-      { id: 'summerhaven-lemmon', name: 'Summerhaven / Mt. Lemmon Pines', cat: 'chill', lat: 32.4383, lng: -110.7592, twisty: 5, address: 'Summerhaven, Mt Lemmon, AZ (7,764 ft)', rating: '4.8 ★', hours: '24/7 (Check az511.com)', price: 'Free', vibe: 'Pine forest village 20°F+ cooler than Tucson after Catalina Hwy switchbacks; Cookie Cabin & Sawmill Run.' },
+      { id: 'summerhaven-lemmon', name: 'Summerhaven / Mt. Lemmon Pines', cat: 'chill', lat: 32.44476, lng: -110.76058, twisty: 5, address: 'Summerhaven, Mt Lemmon, AZ (7,764 ft)', rating: '4.8 ★', hours: '24/7 (Check az511.com)', price: 'Free', vibe: 'Pine forest village 20°F+ cooler than Tucson after Catalina Hwy switchbacks; Cookie Cabin & Sawmill Run.' },
       { id: 'catalina-state-park', name: 'Catalina State Park (Oro Valley)', cat: 'chill', lat: 32.4168, lng: -110.9376, twisty: 2, address: '11570 N Oracle Rd, Tucson, AZ 85737', rating: '4.7 ★ (1,927)', hours: 'Daily 5 AM–10 PM', price: '$10/bike', vibe: 'Foothills oasis right off SR-77 with Catalina cliff views and picnic shade.' },
       { id: 'the-hoppy-vine', name: 'The Hoppy Vine (Oro Valley Patio)', cat: 'chill', lat: 32.423691, lng: -110.936291, twisty: 2, address: '12125 N Oracle Rd, Oro Valley, AZ 85737', rating: '4.7 ★ (85)', hours: 'Mon 2–8, Tue–Thu 2–9, Fri–Sat til 10, Sun 12–8', price: '$10–20', vibe: 'Chill craft beer & wine taproom patio with mountain views, rotating food trucks, and live music.' },
       { id: 'oracle-state-park', name: 'Oracle High-Desert Gateway (SR-77)', cat: 'chill', lat: 32.6160, lng: -110.7819, twisty: 3, address: 'Oracle, AZ 85623 (4,524 ft)', rating: '4.7 ★', hours: 'Daylight hours', price: 'Free', vibe: 'Cooler oak-savanna gateway north of Catalina—launchpad for the Copper Corridor.' },
@@ -670,20 +686,20 @@
       // === BARS & SALOONS (50-mi & 50–100mi) ===
       { id: 'circle-s-saloon', name: 'Circle S Saloon', cat: 'bar', lat: 32.429325, lng: -111.309187, twisty: 2, address: '16021 W El Tiro Rd, Marana, AZ 85653', rating: '4.4 ★ (1,326)', hours: 'Daily 11 AM–10 PM', price: '$10–20', vibe: 'Marana staple since 1982: Western Burger, Baby Back Ribs, Taco Sundays, wings & pool tournaments.' },
       { id: 'wagon-wheel-post', name: 'Wagon Wheel Post (Picture Rocks)', cat: 'bar', lat: 32.327913, lng: -111.218186, twisty: 2, address: '6803 N Sandario Rd, Tucson, AZ 85743', rating: '4.0 ★ (190)', hours: 'Daily 7 AM–10 PM', price: '$20–30', vibe: 'Rural biker dive bar with tons of parking near Saguaro West, cold pitchers, pool & outdoor patio.' },
-      { id: 'territorial-bar', name: 'Territorial Bar', cat: 'bar', lat: 32.1800, lng: -110.9200, twisty: 1, address: '3727 S Palo Verde Rd, Tucson, AZ 85713', rating: '4.5 ★ (375)', hours: 'Sun–Thu 6 AM–10/11 PM, Fri–Sat til 2 AM', price: '$10–40 (Cash Only)', vibe: 'Blue-collar biker dive bar with "Motorcycle Parking Only" out front, pool & back patio.' },
-      { id: 'saguaro-corners', name: 'Saguaro Corners Restaurant & Bar', cat: 'bar', lat: 32.1860, lng: -110.7150, twisty: 3, address: '3750 S Old Spanish Trail, Tucson, AZ 85730', rating: '4.4 ★ (2,568)', hours: 'Tue–Sun 10/11 AM–8/9 PM (Closed Mon)', price: '$20–30', vibe: 'On Old Spanish Trail by Saguaro East—misted patio, Rincon Mtn views, 19 taps & comfort food.' },
+      { id: 'territorial-bar', name: 'Territorial Bar', cat: 'bar', lat: 32.17936, lng: -110.91766, twisty: 1, address: '3727 S Palo Verde Rd, Tucson, AZ 85713', rating: '4.5 ★ (375)', hours: 'Sun–Thu 6 AM–10/11 PM, Fri–Sat til 2 AM', price: '$10–40 (Cash Only)', vibe: 'Blue-collar biker dive bar with "Motorcycle Parking Only" out front, pool & back patio.' },
+      { id: 'saguaro-corners', name: 'Saguaro Corners Restaurant & Bar', cat: 'bar', lat: 32.17772, lng: -110.73858, twisty: 3, address: '3750 S Old Spanish Trail, Tucson, AZ 85730', rating: '4.4 ★ (2,568)', hours: 'Tue–Sun 10/11 AM–8/9 PM (Closed Mon)', price: '$20–30', vibe: 'On Old Spanish Trail by Saguaro East—misted patio, Rincon Mtn views, 19 taps & comfort food.' },
       { id: 'hotrods-old-vail', name: 'Hotrods Old Vail', cat: 'bar', lat: 32.08171, lng: -110.768763, twisty: 2, address: '10500 E Old Vail Rd, Tucson, AZ 85747', rating: '4.0 ★ (1,166)', hours: 'Thu–Sun 12–8 PM (Closed Mon–Wed)', price: '$10–20', vibe: 'Gearhead bar overlooking a 5-stall classic car garage; hearty burgers, French Dip, pool & pinball.' },
       { id: 'caps-and-corks', name: 'Caps & Corks', cat: 'bar', lat: 32.3212, lng: -111.0440, twisty: 1, address: '3830 W River Rd #100, Tucson, AZ 85741', rating: '4.8 ★ (328)', hours: 'Mon–Tue 2–8/10 PM, Wed–Sun 11/12–8/10 PM', price: '$10–20', vibe: 'NW Tucson/Marana craft beer taproom with daily rotating food trucks & chill patio.' },
       { id: 'tucson-hop-shop', name: 'Tucson Hop Shop', cat: 'bar', lat: 32.2661, lng: -110.9140, twisty: 1, address: '3230 N Dodge Blvd, Tucson, AZ 85716', rating: '4.7 ★ (945)', hours: 'Mon–Thu 2–9 PM, Fri–Sun 12–9/11 PM', price: '$10–20', vibe: 'Metal Arts Village beer garden with Catalina views, NA options, live music & pizza next door.' },
-      { id: 'cowpony-bar', name: 'Cowpony Bar', cat: 'bar', lat: 32.2450, lng: -110.8540, twisty: 2, address: '6510 E Tanque Verde Rd, Tucson, AZ 85715', rating: '4.4 ★ (519)', hours: 'Mon–Fri 11 AM–2 AM, Sat–Sun 10 AM–2 AM', price: '$10–20', vibe: 'Eastside watering hole famous for hosting local bike runs, cheap drafts, pool & live music.' },
-      { id: 'the-maverick', name: 'The Maverick King of Clubs', cat: 'bar', lat: 32.2450, lng: -110.8500, twisty: 2, address: '6622 E Tanque Verde Rd, Tucson, AZ 85715', rating: '4.2 ★ (426)', hours: 'Wed–Fri 5 PM–2 AM, Sat–Sun 11 AM–2 AM', price: '$10–20', vibe: 'Iconic Eastside country music bar & grill with live bands and big parking lot.' },
+      { id: 'cowpony-bar', name: 'Cowpony Bar', cat: 'bar', lat: 32.2450, lng: -110.8540, twisty: 2, address: '6510 E Tanque Verde Rd, Tucson, AZ 85715', rating: '4.4 ★ (519)', hours: 'Daily 11 AM–2 AM', price: '$10–20', vibe: 'Eastside watering hole famous for hosting local bike runs, cheap drafts, pool & live music.' },
+      { id: 'the-maverick', name: 'The Maverick King of Clubs', cat: 'bar', lat: 32.24698, lng: -110.85154, twisty: 2, address: '6622 E Tanque Verde Rd, Tucson, AZ 85715', rating: '4.2 ★ (426)', hours: 'Wed–Fri 5 PM–2 AM, Sat–Sun 11 AM–2 AM', price: '$10–20', vibe: 'Iconic Eastside country music bar & grill with live bands and big parking lot.' },
       { id: 'kolb-road-lounge', name: 'Kolb Road Lounge', cat: 'bar', lat: 32.2080, lng: -110.8410, twisty: 1, address: '1180 S Kolb Rd, Tucson, AZ 85710', rating: '4.3 ★ (257)', hours: 'Daily 6 AM–2 AM', price: '$10–20', vibe: 'Classic hole-in-the-wall Eastside biker bar with pool tables and strong drinks.' },
       { id: 'big-bad-wolf', name: 'Big Bad Wolf Bar & Grill', cat: 'bar', lat: 32.2730, lng: -110.9780, twisty: 1, address: '3700 N Oracle Rd, Tucson, AZ 85705', rating: '4.5 ★ (251)', hours: 'Tue–Sun 11 AM–10/2 AM, Mon 4 PM–12 AM', price: '$10–20', vibe: 'Look for the motorcycle on the roof! Live music bar & grill with burgers & free pool.' },
       { id: 'nancys-boondocks', name: "Nancy's Boondocks", cat: 'bar', lat: 32.2660, lng: -110.9610, twisty: 1, address: '3306 N 1st Ave, Tucson, AZ 85719', rating: '4.3 ★ (844)', hours: 'Daily 8 AM–2 AM', price: '$10–20', vibe: 'Classic neighborhood saloon & pool hall with patio misters & cheeseburgers.' },
       { id: 'the-hut-4th', name: 'The Hut (4th Ave Tiki Patio)', cat: 'bar', lat: 32.2260, lng: -110.9650, twisty: 1, address: '305 N 4th Ave, Tucson, AZ 85705', rating: '4.3 ★ (1,297)', hours: 'Wed–Fri 5 PM–2 AM, Sat–Sun 2 PM–1/2 AM', price: '$10–20', vibe: 'Laid-back 4th Ave outdoor tiki patio with live music, shuffleboard & food trucks.' },
       { id: 'dog-house-saloon', name: 'The Dog House Saloon (Tanque Verde Ranch)', cat: 'bar', lat: 32.2400, lng: -110.6800, twisty: 3, address: '14301 E Speedway Blvd, Tucson, AZ 85749', rating: '4.8 ★ (49)', hours: 'Daily 4–9 PM', price: '$10–20', vibe: 'Rincon Mountain porch saloon at east end of Speedway with street tacos & cold beer.' },
       { id: 'abes-tumacacori', name: "Abe's Old Tumacacori Bar (Est. 1929)", cat: 'bar', lat: 31.568197, lng: -111.051701, twisty: 2, address: '1900 I-19 Frontage Rd, Tumacacori, AZ 85640', rating: '4.8 ★ (195)', hours: 'Mon 12–9, Tue–Wed til 12 AM, Thu–Sat til 2 AM, Sun 12–8', price: '$10–20', vibe: 'Oldest continuously family-run bar in AZ; rustic wooden patio, strong margaritas, pool & outside food OK.' },
-      { id: 'la-gitana-arivaca', name: 'La Gitana Cantina & Café (Arivaca)', cat: 'bar', lat: 31.5767, lng: -111.3172, twisty: 5, address: '17205 W 5th St, Arivaca, AZ 85601', rating: '4.5 ★ (311)', hours: 'Mon–Fri 11 AM–9 PM, Sat–Sun 10 AM–9 PM', price: '$10–20', vibe: 'Est. 1950 desert cantina at the end of twisty Arivaca Rd—bikes out front, burritos, patio & live bands.' },
+      { id: 'la-gitana-arivaca', name: 'La Gitana Cantina & Café (Arivaca)', cat: 'bar', lat: 31.5747, lng: -111.33089, twisty: 5, address: '17205 W 5th St, Arivaca, AZ 85601', rating: '4.5 ★ (311)', hours: 'Mon–Fri 11 AM–9 PM, Sat–Sun 10 AM–9 PM', price: '$10–20', vibe: 'Est. 1950 desert cantina at the end of twisty Arivaca Rd—bikes out front, burritos, patio & live bands.' },
       { id: 'wagon-wheel-patagonia', name: 'Wagon Wheel Saloon (Patagonia)', cat: 'bar', lat: 31.539304, lng: -110.756342, twisty: 4, address: '400 Naugle Ave, Patagonia, AZ 85624', rating: '4.2 ★ (740)', hours: 'Mon–Thu 12–8, Fri til 12 AM, Sat til 2 AM, Sun til 9', price: '$20–30', vibe: 'Est. 1937 original cowboy bar: 1/2 lb bacon cheeseburger, zucchini fries & cold beer.' },
       { id: 'crystal-palace-tombstone', name: 'Crystal Palace Saloon (Tombstone)', cat: 'bar', lat: 31.712643, lng: -110.066712, twisty: 2, address: '436 E Allen St, Tombstone, AZ 85638', rating: '4.4 ★ (2,579)', hours: 'Sun–Thu 11 AM–7 PM, Fri–Sat 11 AM–8 PM', price: '$10–20', vibe: 'Iconic Allen St Old West saloon (Wyatt Earp/Doc Holliday) with Cowboy Burgers & copper ceiling.' },
       { id: 'big-nose-kates', name: "Big Nose Kate's Saloon (Tombstone)", cat: 'bar', lat: 31.71224, lng: -110.065938, twisty: 2, address: '417 E Allen St, Tombstone, AZ 85638', rating: '4.6 ★ (5,677)', hours: 'Sun–Thu 10 AM–9 PM, Fri–Sat 10 AM–11 PM', price: '$10–20', vibe: 'High-energy 1880s saloon with live music, Hangover Burger, brisket sandwiches & Macho Nachos.' },
@@ -691,25 +707,78 @@
       { id: 'st-elmo-bisbee', name: 'St. Elmo Bar (Bisbee, Est. 1902)', cat: 'bar', lat: 31.443038, lng: -109.914031, twisty: 4, address: '36 Brewery Ave, Bisbee, AZ 85603', rating: '4.5 ★ (626)', hours: 'Daily 10 AM–2 AM', price: '$10–20', vibe: 'AZ\'s longest-running bar in Brewery Gulch; Sunday Bloody Marys, live music, pool & vintage vibe.' },
       { id: 'river-bottom-florence', name: 'River Bottom Bar & Grill (Florence)', cat: 'bar', lat: 33.055238, lng: -111.378825, twisty: 2, address: '2501 AZ-79, Florence, AZ 85132', rating: '4.4 ★ (2,349)', hours: 'Sun–Thu 7 AM–9 PM, Fri–Sat 7 AM–10 PM', price: '$10–20', vibe: 'Gila River biker/OHV roadhouse with huge back patio, fireplace, live bands & River Bottom Burger.' },
       { id: 'irish-cowboy-florence', name: 'The Irish Cowboy (Florence)', cat: 'bar', lat: 33.034499, lng: -111.387351, twisty: 2, address: '305 N Main St, Florence, AZ 85132', rating: '4.6 ★ (762)', hours: 'Mon/Fri 11–10, Tue–Thu 11–8, Sat 7–10, Sun 7–8', price: '$10–20', vibe: 'Patch-lined Irish pub on historic Main St; shepherd\'s pie, Guinness gravy & live music.' },
-      { id: 'porters-superior', name: "Porter's Saloon & Grill (Superior)", cat: 'bar', lat: 33.290992, lng: -111.10599, twisty: 4, address: '695 Main St, Superior, AZ 85173', rating: '4.3 ★ (1,163)', hours: 'Mon–Wed 11–9, Thu–Fri til 12 AM, Sat 8–2 AM, Sun 8–10', price: '$10–20', vibe: 'US-60 mining-town biker tavern with patio live music & famous green chili Superior Burger.' },
+      { id: 'porters-superior', name: "Porter's Saloon & Grill (Superior)", cat: 'bar', lat: 33.290992, lng: -111.10599, twisty: 4, address: '695 W Main St, Superior, AZ 85173', rating: '4.3 ★ (1,163)', hours: 'Mon–Wed 11–9, Thu–Fri til 12 AM, Sat 8–2 AM, Sun 8–10', price: '$10–20', vibe: 'US-60 mining-town biker tavern with patio live music & famous green chili Superior Burger.' },
       { id: 'drift-inn-globe', name: 'Drift Inn Saloon (Globe, Est. 1902)', cat: 'bar', lat: 33.400239, lng: -110.789736, twisty: 4, address: '636 N Broad St, Globe, AZ 85501', rating: '4.3 ★ (411)', hours: 'Daily 11 AM–2 AM', price: '$10–20', vibe: 'Oldest saloon in Globe ("Magnificent 7" AZ saloon); high tin ceilings, mounted buffalo & cold PBR.' },
 
       // === FOOD, BBQ & COFFEE ===
-      { id: 'gear-shifters', name: 'Gear Shifters AZ (Moto Coffee)', cat: 'food', lat: 32.2400, lng: -110.9000, twisty: 1, address: '1045 N Catalina Ave, Tucson, AZ 85711', rating: '5.0 ★ (77)', hours: 'Wed–Sun 8 AM–2 PM', price: '$1–10', vibe: 'Motorcycle-themed coffee shop with safe car-free bike lot, breakfast sandwiches & pool table.' },
-      { id: 'bashful-bandit', name: 'Bashful Bandit BBQ', cat: 'food', lat: 32.2400, lng: -110.9100, twisty: 1, address: '3686 E Speedway Blvd, Tucson, AZ 85716', rating: '4.3 ★ (961)', hours: 'Sun–Thu 10:30 AM–8 PM, Fri–Sat til 11:30 PM', price: '$20–30', vibe: 'Legacy Tucson biker bar turned AZ BBQ joint—brisket, green chile pork & patio.' },
+      { id: 'gear-shifters', name: 'Gear Shifters AZ (Moto Coffee)', cat: 'food', lat: 32.23566, lng: -110.89936, twisty: 1, address: '1045 N Catalina Ave, Tucson, AZ 85711', rating: '5.0 ★ (77)', hours: 'Wed–Sun 8 AM–2 PM', price: '$1–10', vibe: 'Motorcycle-themed coffee shop with safe car-free bike lot, breakfast sandwiches & pool table.' },
+      { id: 'bashful-bandit', name: 'Bashful Bandit BBQ', cat: 'food', lat: 32.23589, lng: -110.91357, twisty: 1, address: '3686 E Speedway Blvd, Tucson, AZ 85716', rating: '4.3 ★ (961)', hours: 'Sun–Thu 10:30 AM–8 PM, Fri–Sat til 11:30 PM', price: '$20–30', vibe: 'Legacy Tucson biker bar turned AZ BBQ joint—brisket, green chile pork & patio.' },
       { id: 'fork-fire-catalina', name: 'Fork & Fire Catalina Grill (SR-77)', cat: 'food', lat: 32.483784, lng: -110.922138, twisty: 2, address: '15318 N Oracle Rd #180, Tucson, AZ 85739', rating: '4.8 ★ (765)', hours: 'Daily 11 AM–9 PM', price: '$10–20', vibe: 'Heated patio off Hwy 77: Smoked Daytona Wings (15 sauces), Ugly Steak Sandwich & craft beer.' },
-      { id: 'sawmill-run', name: 'Sawmill Run Restaurant (Mt. Lemmon)', cat: 'food', lat: 32.4388, lng: -110.7585, twisty: 5, address: '12976 N Sabino Canyon Pkwy, Mt Lemmon, AZ 85619', rating: '4.1 ★ (1,868)', hours: 'Wed–Sun 10:30 AM–4/5 PM (Closed Mon–Tue)', price: '$20–30', vibe: 'Mountain burger & steak joint in Summerhaven with full bar, fireplace & outdoor deck.' },
+      { id: 'sawmill-run', name: 'Sawmill Run Restaurant (Mt. Lemmon)', cat: 'food', lat: 32.44486, lng: -110.76017, twisty: 5, address: '12976 N Sabino Canyon Pkwy, Mt Lemmon, AZ 85619', rating: '4.1 ★ (1,868)', hours: 'Wed–Sun 10:30 AM–4/5 PM (Closed Mon–Tue)', price: '$20–30', vibe: 'Mountain burger & steak joint in Summerhaven with full bar, fireplace & outdoor deck.' },
       { id: 'longhorn-outpost-gv', name: 'Longhorn Outpost & BBQ (Green Valley)', cat: 'food', lat: 31.913435, lng: -110.982466, twisty: 2, address: '720 W Calle Arroyo Sur #100, Green Valley, AZ 85614', rating: '4.1 ★ (970)', hours: 'Wed–Mon 11 AM–8 PM (Closed Tue)', price: '$10–20', vibe: 'Brisket burnt ends, tri-tip combo, half-rack ribs, Poblano Burger & 6 house BBQ sauces.' },
-      { id: 'longhorn-amado', name: 'Longhorn Grill & Saloon (Amado)', cat: 'food', lat: 31.7300, lng: -111.0600, twisty: 3, address: '28851 S Nogales Hwy, Amado, AZ 85645', rating: '4.0 ★ (1,085)', hours: 'Daily 11 AM–8 PM', price: '$10–40', vibe: 'Giant steer-skull entryway (Cow Palace nearby closed Jan 2025): steaks, Bison Burger & prickly pear margs.' },
+      { id: 'longhorn-amado', name: 'Longhorn Grill & Saloon (Amado)', cat: 'food', lat: 31.7300, lng: -111.0600, twisty: 3, address: '28851 S Nogales Hwy, Amado, AZ 85645 (pin approximate, navigate by address)', rating: '4.0 ★ (1,085)', hours: 'Daily 11 AM–8 PM', price: '$10–40', vibe: 'Giant steer-skull entryway (Cow Palace nearby closed Jan 2025): steaks, Bison Burger & prickly pear margs.' },
       { id: 'horseshoe-benson', name: 'The Horseshoe Cafe & Bar (Benson)', cat: 'food', lat: 31.968274, lng: -110.296639, twisty: 2, address: '154 E 4th St, Benson, AZ 85602', rating: '4.5 ★ (2,881)', hours: 'Mon 7 AM–1 AM, Tue–Thu 7–2, Fri–Sun 7–8', price: '$10–20', vibe: 'Classic Hwy 80 neon diner (est. 1936): country fried steak, banana cream pie & full bar.' },
       { id: 'steak-out-sonoita', name: 'The Steak Out Restaurant & Saloon', cat: 'food', lat: 31.679662, lng: -110.653866, twisty: 4, address: '3235 AZ-82, Sonoita, AZ 85637', rating: '4.4 ★ (1,430)', hours: 'Mon–Fri 5–9 PM, Sat–Sun 3–9 PM', price: '$20–60', vibe: '60-year cowboy chophouse: mesquite-grilled steaks, 16oz Prime Rib & live country music.' },
       { id: 'gathering-grounds-patagonia', name: 'Gathering Grounds (Patagonia)', cat: 'food', lat: 31.539717, lng: -110.754007, twisty: 4, address: '319 McKeown Ave, Patagonia, AZ 85624', rating: '4.7 ★ (705)', hours: 'Daily 7 AM–3 PM', price: '$10–20', vibe: 'Shaded patio right off AZ-82: grass-fed AZ Cheesesteak, biscuits & gravy, baked goods & coffee.' },
       { id: 'old-bisbee-roasters', name: 'Old Bisbee Roasters (Coffee)', cat: 'food', lat: 31.441825, lng: -109.913207, twisty: 4, address: '7 Naco Rd, Bisbee, AZ 85603', rating: '4.9 ★ (131)', hours: 'Daily 10 AM–5/5:30 PM', price: '$1–10', vibe: 'Artisan roaster at the entrance to Old Bisbee with free espresso tastings—great caffeine pit stop.' },
       { id: 'gj-kearny', name: 'G.J. Restaurant Bar & Grill (Kearny)', cat: 'food', lat: 33.0719, lng: -110.918139, twisty: 4, address: '22157 AZ-177, Kearny, AZ 85137', rating: '4.6 ★ (277)', hours: 'Daily 8 AM–8 PM', price: '$10–20', vibe: 'No-frills AZ-177 mining-town stop: carne asada burritos, tacos, pool table & cold Mexican drafts.' },
-      { id: 'silver-king-superior', name: 'Silver King Smokehouse & Saloon', cat: 'food', lat: 33.293375, lng: -111.099548, twisty: 4, address: '404 Main St, Superior, AZ 85173', rating: '4.6 ★ (549)', hours: 'Wed–Sat 11–9, Sun 11–6 (Closed Mon–Tue)', price: '$20–30', vibe: 'Massive smokers & shaded patio on Superior Main St: chopped brisket, wings & brisket fries.' },
+      { id: 'silver-king-superior', name: 'Silver King Smokehouse & Saloon', cat: 'food', lat: 33.293375, lng: -111.099548, twisty: 4, address: '404 W Main St, Superior, AZ 85173', rating: '4.6 ★ (549)', hours: 'Wed–Sat 11–9, Sun 11–6 (Closed Mon–Tue)', price: '$20–30', vibe: 'Massive smokers & shaded patio on Superior Main St: chopped brisket, wings & brisket fries.' },
       { id: 'burger-house-miami', name: 'Burger House (Miami, AZ)', cat: 'food', lat: 33.396744, lng: -110.873547, twisty: 4, address: '812 Live Oak St, Miami, AZ 85539', rating: '4.5 ★ (1,462)', hours: 'Tue–Sat 5 AM–6 PM (Closed Sun–Mon)', price: '$10–20', vibe: 'Legendary US-60 diner: famous red/green mixed chili burritos & Burger Ole.' },
-      { id: 'rock-springs-cafe', name: 'Rock Springs Café (Black Canyon City)', cat: 'food', lat: 34.0714, lng: -112.1224, twisty: 2, address: '35900 Old Black Canyon Hwy, Black Canyon City, AZ', rating: '4.3 ★ (9,253)', hours: 'Daily 7 AM–8 PM', price: '$10–20', vibe: 'Est. 1918 landmark off I-17 north—famous for homemade pies, burgers & cold tap beer.' }
+      { id: 'rock-springs-cafe', name: 'Rock Springs Café (Black Canyon City)', cat: 'food', lat: 34.04865, lng: -112.14935, twisty: 2, address: '35900 Old Black Canyon Hwy, Black Canyon City, AZ', rating: '4.3 ★ (9,253)', hours: 'Daily 7 AM–8 PM', price: '$10–20', vibe: 'Est. 1918 landmark off I-17 north—famous for homemade pies, burgers & cold tap beer.' }
     ];
+
+    // --- Researched spots: each has a source and passed a separate fact-check (Dec 2026) ---
+    POIS.push(
+      {"id": "buffet-bar", "name": "The Buffet Bar", "cat": "bar", "lat": 32.2237288, "lng": -110.9630123, "twisty": 1, "address": "538 E 9th St, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Old Iron Horse neighborhood dive dating to the 1930s, known for its Happy Minute drink deal. City streets; don't drink and ride.", "localGem": true, "source": "https://community.tucsonweekly.com/best-of/spirits-nightlife", "verified": "2026-12"},
+      {"id": "shelter-cocktail-lounge", "name": "The Shelter Cocktail Lounge", "cat": "bar", "lat": 32.2510405, "lng": -110.9042166, "twisty": 1, "address": "4155 E Grant Rd, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "1960s time-capsule cocktail lounge with JFK memorabilia, low lighting and pinball. Busy Grant Rd traffic; don't drink and ride.", "localGem": true, "source": "https://community.tucsonweekly.com/best-of/spirits-nightlife", "verified": "2026-12"},
+      {"id": "the-shanty", "name": "The Shanty", "cat": "bar", "lat": 32.223897, "lng": -110.965331, "twisty": 1, "address": "401 E 9th St, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "Pub just off Fourth Ave billed as Arizona's oldest continuously licensed bar. Watch for streetcar tracks nearby.", "localGem": false, "source": "https://tucsonfoodie.com/guides/guide-to-4th-ave-restaurants-and-bars", "verified": "2026-12"},
+      {"id": "red-garter-saloon", "name": "Red Garter Saloon Bar & Grill", "cat": "bar", "lat": 32.2363601, "lng": -110.925232, "twisty": 1, "address": "3143 E Speedway Blvd, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Locally owned bar and grill since 1969 with pool tables, darts and hand-pressed burgers. Busy Speedway traffic; don't drink and ride.", "localGem": true, "source": "https://tucsonfoodie.com/guides/sports-bars", "verified": "2026-12"},
+      {"id": "tumbleweed-lounge", "name": "Tumbleweed Lounge", "cat": "bar", "lat": 32.4591341, "lng": -111.2177785, "twisty": 2, "address": "13915 N Sandario Rd, Marana, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Old-school roadside bar with cold beer, burgers and wings on Sandario Rd. Rural road: watch for dips, sand and wildlife.", "localGem": false, "source": "https://tucsonfoodie.com/guides/essential-foodie-guide-to-marana", "verified": "2026-12"},
+      {"id": "lil-abners-steakhouse", "name": "Li'l Abner's Steakhouse", "cat": "food", "lat": 32.362069, "lng": -111.117145, "twisty": 2, "address": "8501 N Silverbell Rd, Marana, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$$", "vibe": "Mesquite-grilled steaks and ribs at picnic tables since 1947, on a one-time Butterfield stage stop site.", "localGem": true, "source": "https://tucsonfoodie.com/2026/03/26/lil-abners-tucsons-rustic-steakhouse-that-feeds-generations", "verified": "2026-12"},
+      {"id": "sky-rider-cafe", "name": "Sky Rider Cafe", "cat": "food", "lat": 32.4030768, "lng": -111.2196871, "twisty": 2, "address": "11750 W Avra Valley Rd, Marana, AZ (Marana Regional Airport)", "rating": "", "hours": "Daily 6:30am-2pm", "price": "$", "vibe": "Aviation diner at Marana Regional Airport with runway views, known for chicken-fried steak. Breakfast and lunch only.", "localGem": false, "source": "https://www.maranaaz.gov/Departments/Airport/Airport-Services", "verified": "2026-12"},
+      {"id": "rr-pizza-express", "name": "R&R Pizza Express", "cat": "food", "lat": 32.4587899, "lng": -111.2177087, "twisty": 2, "address": "13905 N Sandario Rd, Marana, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Small pizzeria open since 1996 that makes dough and cuts vegetables daily. Pairs with a Sandario Rd cruise.", "localGem": false, "source": "https://tucsonfoodie.com/guides/essential-foodie-guide-to-marana", "verified": "2026-12"},
+      {"id": "michas-south-tucson", "name": "Micha's Restaurant", "cat": "food", "lat": 32.1892538, "lng": -110.9653698, "twisty": 1, "address": "2908 S 4th Ave, South Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Family-run Mexican restaurant since 1976: machaca, chimichangas, carne asada and breakfast plates.", "localGem": true, "source": "https://tucsonfoodie.com/2026/01/20/michas-restaurant-serving-south-tucson-for-50-years", "verified": "2026-12"},
+      {"id": "tacos-apson", "name": "Tacos Apson", "cat": "food", "lat": 32.1831328, "lng": -110.9772369, "twisty": 1, "address": "3501 S 12th Ave, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Mesquite-charcoal grilled tacos since 2001; known for tacos rasurados of thin-shaved beef rib.", "localGem": false, "source": "https://tucsonfoodie.com/news/tacos-apson-25-years", "verified": "2026-12"},
+      {"id": "anitas-street-market", "name": "Anita's Street Market", "cat": "food", "lat": 32.2329998, "lng": -110.9809851, "twisty": 1, "address": "849 N Anita Ave, Tucson, AZ", "rating": "", "hours": "Irregular during renovation; check social media first", "price": "$", "vibe": "Tiny Barrio Anita family market for burros on handmade flour tortillas. Hours have been erratic during renovation; check social media.", "localGem": true, "source": "https://tucsonfoodie.com/guides/best-breakfast-burritos-tucson", "verified": "2026-12"},
+      {"id": "pats-chili-dogs", "name": "Pat's Chili Dogs", "cat": "food", "lat": 32.2317156, "lng": -110.9899882, "twisty": 1, "address": "1202 W Niagara St, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Barrio Hollywood walk-up known for chili dogs and onion rings, just off Grande Ave.", "localGem": true, "source": "https://community.tucsonweekly.com/best-of/casual-dining", "verified": "2026-12"},
+      {"id": "mt-lemmon-cookie-cabin", "name": "Mt. Lemmon Cookie Cabin", "cat": "food", "lat": 32.4414515, "lng": -110.7599221, "twisty": 5, "address": "12781 N Sabino Canyon Park, Summerhaven, AZ", "rating": "", "hours": "Daily 11 AM-5 PM; weather may change", "price": "$$", "vibe": "Giant cookies, pizza and chili near the top of Catalina Highway. No fuel on the mountain; check for winter ice and closures.", "localGem": false, "source": "https://tucsonfoodie.com/spots/mt-lemmon-cookie-cabin", "verified": "2026-12"},
+      {"id": "valley-of-the-moon", "name": "Valley of the Moon", "cat": "sight", "lat": 32.2751655, "lng": -110.9339682, "twisty": 1, "address": "2544 E Allen Rd, Tucson, AZ", "rating": "", "hours": "First Saturdays; docent tours third Sundays Sep-May", "price": "$", "vibe": "Hand-built fantasy park of the early 20th century. No daily hours: open select days only, so check the calendar first.", "localGem": false, "source": "https://www.tucsonvalleyofthemoon.com/", "verified": "2026-12"},
+      {"id": "sentinel-peak-park", "name": "Sentinel Peak Park (A Mountain)", "cat": "sight", "lat": 32.2102539, "lng": -110.9923378, "twisty": 3, "address": "1001 S Sentinel Peak Rd, Tucson, AZ", "rating": "", "hours": "Vehicles Tue-Thu 2 PM-sunset, Fri-Sun 11 AM-sunset", "price": "Free", "vibe": "Short curvy climb to city views. No vehicles Mondays; closed Dec 25. Watch for walkers on the road.", "localGem": false, "source": "https://www.tucsonaz.gov/parks/SentinelPeakPark", "verified": "2026-12"},
+      {"id": "steam-pump-ranch", "name": "Steam Pump Ranch", "cat": "sight", "lat": 32.4057097, "lng": -110.9504702, "twisty": 1, "address": "10901 N Oracle Rd, Oro Valley, AZ", "rating": "", "hours": "Grounds sunrise to sunset", "price": "Free", "vibe": "Restored historic ranch buildings on the National Register beside Oracle Rd; easy leg-stretch stop.", "localGem": false, "source": "https://www.orovalleyaz.gov/Government/Departments/Parks-and-Recreation/Facilities/Steam-Pump-Ranch", "verified": "2026-12"},
+      {"id": "babad-doag-vista", "name": "Babad Do'ag Vista", "cat": "sight", "lat": 32.3092673, "lng": -110.7202598, "twisty": 5, "address": "Catalina Hwy between mileposts 2 and 3, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "First big city view on the climb. A forest pass may be needed to park. Watch for cyclists and sudden turning cars.", "localGem": false, "source": "https://www.visittucson.org/plan-your-visit/trip-ideas-and-itineraries/mt-lemmon-day-trip/", "verified": "2026-12"},
+      {"id": "saguaro-east-cactus-forest-loop", "name": "Cactus Forest Loop Drive (Saguaro East)", "cat": "windy", "lat": 32.1802177, "lng": -110.7362598, "twisty": 3, "address": "3693 S Old Spanish Trail, Tucson, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "Paved 8-mile loop with tight turns and steep dips through saguaros. Entry fee; slow speeds, cyclists and walkers.", "localGem": false, "source": "https://www.nps.gov/sagu/planyourvisit/bicycling-at-saguaro-national-park.htm", "verified": "2026-12"},
+      {"id": "wisdoms-cafe-tumacacori", "name": "Wisdom's Cafe", "cat": "food", "lat": 31.5733419, "lng": -111.0520843, "twisty": 1, "address": "1931 E Frontage Rd, Tumacacori, AZ 85640", "rating": "", "hours": "Tue-Sat 11am-8pm; summer break May 23-Jul 5, 2027", "price": "$$", "vibe": "Family-run since 1944 on the old Nogales Highway, known for the fruit burro and margaritas. Easy stop off I-19 near the mission.", "localGem": false, "source": "https://wisdomscafe.com/", "verified": "2026-12"},
+      {"id": "patagonia-lumber-co", "name": "Patagonia Lumber Co", "cat": "bar", "lat": 31.5405109, "lng": -110.752429, "twisty": 2, "address": "295 McKeown Ave, Patagonia, AZ 85624", "rating": "", "hours": "Fall 2026: Wed-Thu 4-8pm, Fri 3-9pm, Sat 2-9pm, Sun 2-8pm; closed Mon-Tue", "price": "$$", "vibe": "Beer and wine bar in a 1913 false-front building with a beer garden, live music and food trucks. Coffee too. Ride home sober.", "localGem": true, "source": "https://www.patagonialumberco.com/", "verified": "2026-12"},
+      {"id": "portal-peak-lodge-cafe", "name": "Portal Peak Lodge Store & Cafe", "cat": "food", "lat": 31.9137517, "lng": -109.1407796, "twisty": 2, "address": "Portal Rd, Portal, AZ 85632", "rating": "", "hours": "Daily 7am-6:30pm; holiday closures vary", "price": "$$", "vibe": "Store and cafe at the mouth of Cave Creek Canyon, a long haul from Tucson. Fuel up before; cell service is limited. Come via NM-80, not the dirt mountain crossing.", "localGem": false, "source": "https://www.portallodge.com/", "verified": "2026-12"},
+      {"id": "saddle-and-spur-tavern-gadsden", "name": "Saddle & Spur Tavern (Gadsden Hotel)", "cat": "bar", "lat": 31.3452421, "lng": -109.5550701, "twisty": 2, "address": "1046 G Ave, Douglas, AZ 85607", "rating": "", "hours": "Tavern Tue-Sat from 4pm", "price": "$$", "vibe": "Bar inside the 1907 Gadsden Hotel; see the marble staircase and stained glass in the lobby. Long ride home, so keep it dry.", "localGem": false, "source": "https://thegadsdenhotel.com/food-drink", "verified": "2026-12"},
+      {"id": "swift-trail-mt-graham", "name": "Swift Trail (SR-366) up Mount Graham", "cat": "windy", "lat": 32.6573, "lng": -109.8584, "twisty": 5, "address": "SR-366 south of Safford, AZ", "rating": "", "hours": "Upper road closed mid-Nov to mid-April", "price": "Free", "vibe": "Steep paved mountain climb. Turn around near Shannon Campground (pin): pavement ends half a mile past it. Snow can extend the winter gate.", "localGem": false, "source": "https://gilavalleycentral.net/?p=90480", "verified": "2026-12"},
+      {"id": "massai-point-bonita-canyon", "name": "Bonita Canyon Drive to Massai Point (Chiricahua)", "cat": "windy", "lat": 32.01256, "lng": -109.35413, "twisty": 4, "address": "Chiricahua National Monument, AZ", "rating": "", "hours": "Park grounds open 24h; check nps.gov/chir", "price": "Free", "vibe": "Curving paved park road past rock pinnacles to a high overlook. Pin is on the lower road; ask the park if the upper road to Massai Point is open.", "localGem": false, "source": "https://www.nps.gov/places/massai-point-parking-lot.htm", "verified": "2026-12"},
+      {"id": "paton-center-hummingbirds", "name": "Paton Center for Hummingbirds", "cat": "chill", "lat": 31.538982, "lng": -110.7608708, "twisty": 1, "address": "477 Pennsylvania Ave, Patagonia, AZ 85624", "rating": "", "hours": "Dawn to dusk", "price": "Free", "vibe": "Quiet yard with hummingbird feeders run by Tucson's bird group; donations welcome. Good shaded break in Patagonia.", "localGem": false, "source": "https://tucsonbirds.org/paton", "verified": "2026-12"},
+      {"id": "amerind-museum-texas-canyon", "name": "Amerind Museum", "cat": "sight", "lat": 32.0461, "lng": -110.0789, "twisty": 2, "address": "2100 N Amerind Rd, Dragoon, AZ 85609", "rating": "", "hours": "Tue-Sun 10am-4pm; gallery closes 12-1", "price": "$$", "vibe": "Native American cultures museum and art gallery among Texas Canyon boulders, about a mile off I-10 exit 318. Trails close in summer.", "localGem": false, "source": "https://www.amerind.org/general-info-2/", "verified": "2026-12"},
+      {"id": "copper-brothel-brewery", "name": "Copper Brothel Brewery", "cat": "food", "lat": 31.6730908, "lng": -110.6538741, "twisty": 3, "address": "3112 SR-83, Sonoita, AZ 85637", "rating": "", "hours": "Wed-Sat 11am-8pm, Sun 9am-6pm; closed Mon-Tue", "price": "$$", "vibe": "Small brewery with pub food and Sunday brunch right on SR-83, an easy lunch on the grassland loop. Skip the beer if riding.", "localGem": false, "source": "https://www.copperbrothelbrewery.com/events/", "verified": "2026-12"},
+      {"id": "san-pedro-house", "name": "San Pedro House", "cat": "chill", "lat": 31.55047, "lng": -110.14266, "twisty": 2, "address": "SR-90 east of Sierra Vista, AZ", "rating": "", "hours": "Daily 9:30am-4:30pm", "price": "Free", "vibe": "Old ranch house bookstore and river trails under big cottonwoods, on BLM land. The parking lot is gravel, so take it slow.", "localGem": false, "source": "https://www.blm.gov/visit/san-pedro-house", "verified": "2026-12"},
+      {"id": "lowell-erie-street", "name": "Erie Street, Lowell", "cat": "sight", "lat": 31.4303384, "lng": -109.8939984, "twisty": 2, "address": "Erie St, Bisbee, AZ 85603", "rating": "", "hours": "Street viewable any time", "price": "Free", "vibe": "Volunteer-restored mid-century streetscape with old cars and gas pumps. Quick photo stop. Its anchor restaurant is moving out, so businesses may change.", "localGem": false, "source": "https://www.abc15.com/news/local-news/region-central-southern-az/bisbee-breakfast-clubs-move-to-old-bisbee-raises-concerns-for-erie-street-businesses", "verified": "2026-12"},
+      {"id": "sr186-dos-cabezas", "name": "SR-186 past Dos Cabezas", "cat": "windy", "lat": 32.1753571, "lng": -109.6133977, "twisty": 2, "address": "SR-186, Willcox to SR-181, AZ", "rating": "", "hours": "Open road", "price": "Free", "vibe": "Quiet, winding 33-mile two-lane from Willcox toward Chiricahua through open ranch country and tiny Dos Cabezas. No services; fuel in Willcox.", "localGem": false, "source": "https://en.wikipedia.org/wiki/Arizona_State_Route_186", "verified": "2026-12"},
+      {"id": "rex-allen-museum", "name": "Rex Allen Arizona Cowboy Museum", "cat": "sight", "lat": 32.2527972, "lng": -109.8311829, "twisty": 1, "address": "150 N Railroad Ave, Willcox, AZ 85643", "rating": "", "hours": "Mon 10-1, Thu-Sat 11-3; hours may change", "price": "$", "vibe": "Small-town museum to Willcox's singing cowboy, with a live country jam on Mondays. Statue across the street.", "localGem": false, "source": "https://rexallenmuseum.org/", "verified": "2026-12"},
+      {"id": "ramsey-canyon-preserve", "name": "Ramsey Canyon Preserve", "cat": "chill", "lat": 31.4478173, "lng": -110.3069238, "twisty": 3, "address": "27 E Ramsey Canyon Rd, Hereford, AZ", "rating": "", "hours": "Thu-Mon; Nov-Feb 9-4, Mar-Oct 8-5; closed major holidays", "price": "$", "vibe": "Cool canyon walk at the end of Ramsey Canyon Rd off SR-92. Only 27 parking spaces and no roadside parking below.", "localGem": false, "source": "https://www.nature.org/en-us/get-involved/how-to-help/places-we-protect/ramsey-canyon-preserve/", "verified": "2026-12"},
+      {"id": "los-hermanos-superior", "name": "Los Hermanos", "cat": "food", "lat": 33.2867826, "lng": -111.1061858, "twisty": 3, "address": "835 W US-60, Superior, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "Mexican restaurant on US-60 known for homemade tortillas and cold beer. Easy stop on the Superior pass run.", "localGem": false, "source": "https://superiorarizona.com/food-drink", "verified": "2026-12"},
+      {"id": "la-casita-cafe-globe", "name": "La Casita Cafe (Globe)", "cat": "food", "lat": 33.3988345, "lng": -110.788703, "twisty": 2, "address": "472 N Broad St, Globe, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "Family Mexican cafe open since 1947 and still run by the Villalobos family; reopened after flood damage in November 2025.", "localGem": false, "source": "https://www.azfamily.com/video/2025/11/14/historic-gila-county-restaurant-reopens-after-destructive-flooding/", "verified": "2026-12"},
+      {"id": "bullion-plaza-museum", "name": "Bullion Plaza Museum", "cat": "sight", "lat": 33.3939881, "lng": -110.8796707, "twisty": 2, "address": "150 N Plaza Circle, Miami, AZ", "rating": "", "hours": "Wed-Fri 10am-2pm, Sat 10am-4pm", "price": "Free", "vibe": "Mining-town museum in Miami's old Bullion Plaza school. Hours have varied between sources; call (928) 473-3700 first.", "localGem": false, "source": "https://bullionplazamuseum.org/visit-contact/", "verified": "2026-12"},
+      {"id": "besh-ba-gowah", "name": "Besh-Ba-Gowah Archaeological Park", "cat": "sight", "lat": 33.3814508, "lng": -110.7728747, "twisty": 2, "address": "Jess Hayes Rd, Globe, AZ", "rating": "", "hours": "Daily 9am-4:30pm", "price": "$", "vibe": "Official city park with a partly rebuilt Salado pueblo above Pinal Creek. Entry fee. Confirm holiday hours.", "localGem": false, "source": "https://www.archaeologysouthwest.org/explore/besh-ba-gowah-archaeological-park/", "verified": "2026-12"},
+      {"id": "oracle-patio-cafe", "name": "Oracle Patio Cafe & Market", "cat": "food", "lat": 32.6118244, "lng": -110.7709958, "twisty": 3, "address": "270 American Ave, Oracle, AZ", "rating": "", "hours": "Closed Mondays; may close in winter, so call ahead", "price": "$$", "vibe": "Patio breakfast and lunch stop with homemade pies, including gluten-free ones. Call (520) 896-7615 before a winter ride.", "localGem": false, "source": "https://www.visitoracle.org/dining-nightlife", "verified": "2026-12"},
+      {"id": "ore-house-tavern", "name": "Ore House Hilltop Tavern", "cat": "bar", "lat": 32.61167, "lng": -110.7612558, "twisty": 3, "address": "1200 N Jefferson Dr, Oracle, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "Mining-themed hilltop tavern with Arizona brews, bar food and yard games. Ride sober.", "localGem": false, "source": "https://maps.roadtrippers.com/us/oracle-az/food-drink/ore-house-hilltop-tavern", "verified": "2026-12"},
+      {"id": "kannally-ranch-house", "name": "Oracle State Park / Kannally Ranch House", "cat": "chill", "lat": 32.6096723, "lng": -110.7336317, "twisty": 3, "address": "3820 Wildlife Dr, Oracle, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Quiet oak grassland state park with a historic ranch house. Admission fee; check days and hours first. Watch for wildlife on the access road.", "localGem": false, "source": "https://nightsky.jpl.nasa.gov/events/125224/", "verified": "2026-12"},
+      {"id": "jwj-cycles-museum", "name": "JWJ Cycles Motorcycle Museum", "cat": "sight", "lat": 32.6002415, "lng": -110.6324092, "twisty": 3, "address": "102 W Main St, San Manuel, AZ", "rating": "", "hours": "By appointment only", "price": "Free", "vibe": "Local family's collection of about 100 motorcycles. Do not just turn up: call (520) 664-4812 to arrange a visit.", "localGem": false, "source": "https://automotivemuseumguide.com/jwj-cycles-museum/", "verified": "2026-12"},
+      {"id": "la-casita-mammoth", "name": "La Casita (Mammoth)", "cat": "food", "lat": 32.7154295, "lng": -110.6425688, "twisty": 3, "address": "400 Hwy 77, Mammoth, AZ", "rating": "", "hours": "Wed-Sat 11am-9pm, Sun-Mon 11am-8pm; closed Tue", "price": "$$", "vibe": "Family-style Mexican food right off SR-77, a handy halfway stop on the Copper Corridor.", "localGem": false, "source": "https://aztrail.org/explore/gateway-communities/gateway-mammoth/", "verified": "2026-12"},
+      {"id": "tortillas-mi-pueblito", "name": "Tortillas Mi Pueblito", "cat": "food", "lat": 32.7307505, "lng": -110.6477604, "twisty": 3, "address": "706 Hwy 77, Mammoth, AZ", "rating": "", "hours": "Check hours before riding", "price": "$", "vibe": "Tortilla shop and bakery with Sonoran hot dogs, menudo and pan dulce.", "localGem": false, "source": "https://maps.roadtrippers.com/us/mammoth-az/food-drink/tortillas-mi-pueblito", "verified": "2026-12"},
+      {"id": "st-anthonys-monastery", "name": "St. Anthony's Greek Orthodox Monastery", "cat": "chill", "lat": 32.9199923, "lng": -111.2580338, "twisty": 1, "address": "4784 N St Joseph's Way, Florence, AZ", "rating": "", "hours": "Day visitors 10:30am-2:30pm daily", "price": "Free", "vibe": "Gardens and chapels in open desert. Strict dress code: long pants and sleeves for men; long skirt and head scarf for women.", "localGem": false, "source": "https://stanthonysmonastery.org/pages/day-visitors-guide", "verified": "2026-12"},
+      {"id": "mcfarland-historic-park", "name": "McFarland State Historic Park", "cat": "sight", "lat": 33.035947, "lng": -111.38743, "twisty": 1, "address": "24 W Ruggles St, Florence, AZ", "rating": "", "hours": "Mon-Sat 9-5 Oct-Apr, 9-2 May-Sep", "price": "$", "vibe": "Historic Florence courthouse museum in an old-town stop. Closed Sundays; fee listed as $5.", "localGem": false, "source": "https://ewmcfarland.org/state-historic-park", "verified": "2026-12"},
+      {"id": "casa-grande-neon-sign-park", "name": "Casa Grande Neon Sign Park", "cat": "sight", "lat": 32.878822, "lng": -111.7539399, "twisty": 1, "address": "408 N Sacaton St, Casa Grande, AZ", "rating": "", "hours": "Check hours before riding", "price": "Free", "vibe": "Restored 1950s-60s neon signs from local businesses in a downtown pocket park. Best after dark.", "localGem": false, "source": "https://www.abc15.com/entertainment/absolutely-arizona/casa-grande-neon-sign-park-lights-up-arizonas-roadside-past", "verified": "2026-12"},
+      {"id": "big-house-cafe", "name": "Big House Cafe", "cat": "food", "lat": 32.8786764, "lng": -111.7522912, "twisty": 1, "address": "104 E 4th St, Casa Grande, AZ", "rating": "", "hours": "Tue-Sun 6am-2pm; closed Mon", "price": "$$", "vibe": "Family-run downtown cafe since 2009 with from-scratch breakfast and lunch. Open six days; call (520) 836-0041.", "localGem": false, "source": "https://www.gotodestinations.com/this-beloved-mom-and-pop-serves-southwestern-comfort-food-thatll-blow-your-mind-in-casa-grande-az/", "verified": "2026-12"},
+      {"id": "ajo-plaza", "name": "Ajo Plaza", "cat": "sight", "lat": 32.3735054, "lng": -112.8615253, "twisty": 1, "address": "N Plaza St, Ajo, AZ", "rating": "", "hours": "Open area", "price": "Free", "vibe": "1916 Spanish Colonial Revival plaza with old churches nearby. Stick to pavement: the Ajo Scenic Loop is mostly dirt.", "localGem": false, "source": "https://www.arizonahighways.com/ajo-scenic-loop", "verified": "2026-12"},
+      {"id": "hitching-post-saloon", "name": "Hitching Post Saloon", "cat": "bar", "lat": 33.4363655, "lng": -111.5212644, "twisty": 1, "address": "2341 N Apache Trail, Apache Junction, AZ", "rating": "", "hours": "Check hours before riding", "price": "$$", "vibe": "Apache Trail saloon with burgers, a patio and outdoor bar, plus a Thursday-night rodeo reported in 2026. Ride sober.", "localGem": false, "source": "https://maps.roadtrippers.com/us/apache-junction-az/food-drink/the-hitching-post-apache-junction", "verified": "2026-12"},
+      {"id": "bent-prop-saloon", "name": "Bent Prop Saloon & Cookery", "cat": "food", "lat": 32.8046866, "lng": -111.581301, "twisty": 1, "address": "4900 N Taylor St, Eloy, AZ", "rating": "", "hours": "Winter kitchen daily 7am-9pm", "price": "$$", "vibe": "Skydive Arizona's restaurant, open to the public: eat burgers while jumpers land. Summer hours may be shorter.", "localGem": false, "source": "https://www.skydiveaz.com/bent-prop-saloon/", "verified": "2026-12"}
+    );
 
     const PRESETS = [
       // 50-Mi Local
@@ -721,6 +790,9 @@
       { id: 'arivaca-dragon', name: 'Arivaca "Tail of the Dragon"', tags: ['local50', 'twisty', 'barhop'], desc: 'Marana → Longhorn Outpost GV → Longhorn Amado → La Gitana Cantina (Arivaca)', stops: ['marana-hub', 'longhorn-outpost-gv', 'longhorn-amado', 'la-gitana-arivaca'] },
       { id: 'tubac-madera', name: 'Madera Shade & Historic Saloon', tags: ['local50', 'twisty', 'barhop'], desc: 'Marana → Madera Canyon → Abe\'s Old Tumacacori (1929) → Longhorn Amado', stops: ['marana-hub', 'madera-canyon', 'abes-tumacacori', 'longhorn-amado'] },
       { id: 'picacho-catalina-north', name: 'Marana North & Catalina BBQ', tags: ['local50'], desc: 'Marana → Picacho Peak → Catalina State Park → Fork & Fire Catalina', stops: ['marana-hub', 'picacho-peak', 'catalina-state-park', 'fork-fire-catalina'] },
+      { id: 'gem-old-tucson', name: '💎 Old Tucson Gems', tags: ['local50', 'barhop'], desc: 'Marana → Li\'l Abner\'s → Pat\'s Chili Dogs → A Mountain → Micha\'s → Red Garter', stops: ['marana-hub', 'lil-abners-steakhouse', 'pats-chili-dogs', 'sentinel-peak-park', 'michas-south-tucson', 'red-garter-saloon'] },
+      { id: 'gem-patagonia', name: '💎 Patagonia Backroads', tags: ['range100', 'twisty'], desc: 'SR-83 Sweepers → Copper Brothel → Paton Hummingbirds → Patagonia Lumber Co', stops: ['sr83-sonoita-pass', 'copper-brothel-brewery', 'paton-center-hummingbirds', 'patagonia-lumber-co'] },
+      { id: 'gem-chiricahua', name: '💎 Dos Cabezas & Chiricahua', tags: ['range100', 'twisty'], desc: 'Amerind Museum → Rex Allen Museum → SR-186 → Bonita Canyon Drive', stops: ['amerind-museum-texas-canyon', 'rex-allen-museum', 'sr186-dos-cabezas', 'massai-point-bonita-canyon'] },
       // 50–100 Mi Ring
       { id: 'sonoita-patagonia-wine', name: 'Sonoita & Patagonia Wine Loop', tags: ['range100', 'twisty', 'barhop'], desc: 'Marana → SR-83 Sweepers → Steak Out → Gathering Grounds → Wagon Wheel → Patagonia Lake', stops: ['marana-hub', 'sr83-sonoita-pass', 'steak-out-sonoita', 'gathering-grounds-patagonia', 'wagon-wheel-patagonia', 'patagonia-lake'] },
       { id: 'kitt-peak-arivaca', name: 'Kitt Peak & Arivaca Backroads', tags: ['range100', 'twisty'], desc: 'Marana → Territorial Bar → La Gitana (Arivaca) → Kitt Peak Observatory → Wagon Wheel', stops: ['marana-hub', 'territorial-bar', 'la-gitana-arivaca', 'kitt-peak', 'wagon-wheel-post'] },
@@ -742,23 +814,38 @@
       fuel:  { label: 'Gas Station', color: '#22d3ee', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' }
     };
 
-    // Verified real Arizona gas stations along key motorcycle corridors
+    // Arizona gas stations (pins checked against OpenStreetMap, Dec 2026) along key motorcycle corridors
     const GAS_STATIONS = [
-      { id: 'gas-qt-tangerine', name: 'QuikTrip #1491 (Tangerine)', cat: 'fuel', twisty: 1, lat: 32.4235, lng: -111.1705, address: '9400 W Tangerine Rd, Marana, AZ 85653', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (99)', vibe: '24h Marana staging stop with ethanol-free gas available. Good pre-ride top-off.' },
-      { id: 'gas-qt-twinpeaks', name: 'QuikTrip #1474 (Twin Peaks)', cat: 'fuel', twisty: 1, lat: 32.3935, lng: -111.0998, address: '6555 W Twin Peaks Rd, Tucson, AZ 85742', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (100)', vibe: '24h NW Tucson stop near I-10 with ethanol-free gas available.' },
-      { id: 'gas-qt-cortaro', name: 'QuikTrip #1456 (Cortaro)', cat: 'fuel', twisty: 1, lat: 32.3522, lng: -111.0841, address: '5565 W Cortaro Farms Rd, Tucson, AZ 85742', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (98)', vibe: '24h stop with free air and ethanol-free gas—easy access off I-10.' },
-      { id: 'gas-ck-sandario', name: 'Circle K (Sandario Rd)', cat: 'fuel', twisty: 1, lat: 32.4600, lng: -111.2200, address: '13961 N Sandario Rd, Marana, AZ 85653', hours: 'Open 24 hours', price: 'Fuel', rating: '3.6★ (228)', vibe: 'North Marana / Avra Valley corridor top-off before heading west.' },
-      { id: 'gas-qt-orovalley', name: 'QuikTrip #1475 (Oro Valley)', cat: 'fuel', twisty: 1, lat: 32.4100, lng: -110.9500, address: '11045 N Oracle Rd, Oro Valley, AZ 85737', hours: 'Open 24 hours', price: 'Fuel', rating: '4.0★ (110)', vibe: 'SR-77 gateway station with ethanol-free gas before heading north to Oracle.' },
+      { id: 'gas-qt-tangerine', name: 'QuikTrip #1491 (Tangerine)', cat: 'fuel', twisty: 1, lat: 32.42386, lng: -111.16561, address: '9400 W Tangerine Rd, Marana, AZ 85653', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (99)', vibe: '24h Marana staging stop with ethanol-free gas available. Good pre-ride top-off.' },
+      { id: 'gas-qt-twinpeaks', name: 'QuikTrip #1474 (Twin Peaks)', cat: 'fuel', twisty: 1, lat: 32.38159, lng: -111.10458, address: '6555 W Twin Peaks Rd, Tucson, AZ 85742', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (100)', vibe: '24h NW Tucson stop near I-10 with ethanol-free gas available.' },
+      { id: 'gas-qt-cortaro', name: 'QuikTrip #1456 (Cortaro)', cat: 'fuel', twisty: 1, lat: 32.35895, lng: -111.08377, address: '5565 W Cortaro Farms Rd, Tucson, AZ 85742', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (98)', vibe: '24h stop with free air and ethanol-free gas—easy access off I-10.' },
+      { id: 'gas-ck-sandario', name: 'Circle K (Sandario Rd)', cat: 'fuel', twisty: 1, lat: 32.45996, lng: -111.21783, address: '13961 N Sandario Rd, Marana, AZ 85653', hours: 'Open 24 hours', price: 'Fuel', rating: '3.6★ (228)', vibe: 'North Marana / Avra Valley corridor top-off before heading west.' },
+      { id: 'gas-qt-orovalley', name: 'QuikTrip #1475 (Oro Valley)', cat: 'fuel', twisty: 1, lat: 32.40652, lng: -110.94758, address: '11045 N Oracle Rd, Oro Valley, AZ 85737', hours: 'Open 24 hours', price: 'Fuel', rating: '4.0★ (110)', vibe: 'SR-77 gateway station with ethanol-free gas before heading north to Oracle.' },
       { id: 'gas-three-points', name: 'Three Points General Store (Fuel)', cat: 'fuel', twisty: 1, lat: 32.0765, lng: -111.3125, address: '16225 W Ajo Hwy, Tucson, AZ 85735', hours: 'Sun-Thu 6 AM–9 PM; Fri-Sat 6 AM–10 PM', price: 'Fuel', rating: '4.4★ (291)', vibe: 'Critical last gas before Kitt Peak (SR-386), Arivaca, or SR-286 south.' },
-      { id: 'gas-green-valley', name: 'Duval Mine Rd Fuel (Green Valley)', cat: 'fuel', twisty: 1, lat: 31.8753, lng: -111.0997, address: 'Duval Mine Rd & I-19, Green Valley, AZ 85622', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★', vibe: 'Easy I-19 stop south of Tucson before Arivaca Rd or Madera Canyon.' },
+      { id: 'gas-green-valley', name: 'Shell (Green Valley, Esperanza Blvd)', cat: 'fuel', twisty: 1, lat: 31.86986, lng: -110.98897, address: '80 E Esperanza Blvd, Green Valley, AZ', hours: 'Open 24 hours', price: 'Fuel', rating: '', vibe: '24h stop close to I-19. Top off here before Arivaca Rd or Madera Canyon.' },
       { id: 'gas-sonoita-shell', name: 'Shell / Sonoita Mercantile', cat: 'fuel', twisty: 1, lat: 31.6797, lng: -110.6539, address: '3235 AZ-82, Sonoita, AZ 85637', hours: 'Pumps close ~10 PM (Mercantile 7 AM–7 PM)', price: 'Fuel', rating: '3.5★ (37)', vibe: 'Key hub gas at the SR-82/SR-83 junction—top off before Patagonia or Bisbee.' },
       { id: 'gas-benson-loves', name: "Love's Travel Stop (Benson)", cat: 'fuel', twisty: 1, lat: 31.9625, lng: -110.3449, address: '643 AZ-90, Benson, AZ 85602', hours: 'Open 24 hours', price: 'Fuel', rating: '4.1★ (1,364)', vibe: 'Big 24h station at I-10 & SR-90 heading toward Sierra Vista or Tombstone.' },
-      { id: 'gas-benson-maverik', name: 'Maverik (Benson SR-90)', cat: 'fuel', twisty: 1, lat: 31.9609, lng: -110.3445, address: '736 AZ-90, Benson, AZ 85602', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (207)', vibe: 'Clean 24h station with ethanol-free gas right on SR-90.' },
-      { id: 'gas-tombstone-ck', name: 'Circle K (Tombstone)', cat: 'fuel', twisty: 1, lat: 31.7130, lng: -110.0676, address: '15 W Bruce St, Tombstone, AZ 85638', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (152)', vibe: 'Only 24-hour gas station in Tombstone along SR-80.' },
-      { id: 'gas-bisbee-speedway', name: 'Speedway (Bisbee SR-92)', cat: 'fuel', twisty: 1, lat: 31.4000, lng: -109.9200, address: '906 AZ-92, Bisbee, AZ 85603', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (45)', vibe: '24h stop at the base of the Mule Mountains before climbing SR-80.' },
+      { id: 'gas-benson-maverik', name: 'Maverik (Benson SR-90)', cat: 'fuel', twisty: 1, lat: 31.96108, lng: -110.34618, address: '736 AZ-90, Benson, AZ 85602', hours: 'Open 24 hours', price: 'Fuel', rating: '4.2★ (207)', vibe: 'Clean 24h station with ethanol-free gas right on SR-90.' },
+      { id: 'gas-tombstone-ck', name: 'Circle K (Tombstone)', cat: 'fuel', twisty: 1, lat: 31.71695, lng: -110.07087, address: '15 W Bruce St, Tombstone, AZ 85638', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (152)', vibe: 'Only 24-hour gas station in Tombstone along SR-80.' },
+      { id: 'gas-bisbee-speedway', name: 'Speedway (Bisbee SR-92)', cat: 'fuel', twisty: 1, lat: 31.40218, lng: -109.91828, address: '906 AZ-92, Bisbee, AZ 85603', hours: 'Open 24 hours', price: 'Fuel', rating: '4.4★ (45)', vibe: '24h stop at the base of the Mule Mountains before climbing SR-80.' },
       { id: 'gas-oracle-ck', name: 'Circle K (Oracle)', cat: 'fuel', twisty: 1, lat: 32.6196, lng: -110.7952, address: '2000 W American Ave, Oracle, AZ 85623', hours: 'Open 24 hours', price: 'Fuel', rating: '3.8★ (88)', vibe: 'Key SR-77 fill-up before Winkelman / San Manuel / Mammoth.' },
-      { id: 'gas-winkelman-speedway', name: 'Speedway (Winkelman)', cat: 'fuel', twisty: 1, lat: 32.9900, lng: -110.7700, address: '105 2nd St, Winkelman, AZ 85192', hours: 'Open 24 hours', price: 'Fuel', rating: '4.1★ (141)', vibe: 'Crucial SR-77/SR-177 junction fuel before heading into the Copper Corridor.' },
-      { id: 'gas-superior-ck', name: 'Circle K (Superior US-60)', cat: 'fuel', twisty: 1, lat: 33.2900, lng: -111.1100, address: '1113 US-60, Superior, AZ 85173', hours: 'Open 24 hours', price: 'Fuel', rating: '3.5★ (227)', vibe: 'US-60 / SR-177 gateway stop—reliable 24h fuel before Queen Creek Canyon.' }
+      { id: 'gas-winkelman-speedway', name: 'Speedway (Winkelman)', cat: 'fuel', twisty: 1, lat: 32.98755, lng: -110.77011, address: '105 2nd St, Winkelman, AZ 85192', hours: 'Open 24 hours', price: 'Fuel', rating: '4.1★ (141)', vibe: 'Crucial SR-77/SR-177 junction fuel before heading into the Copper Corridor.' },
+      { id: 'gas-superior-ck', name: 'Circle K (Superior US-60)', cat: 'fuel', twisty: 1, lat: 33.2854, lng: -111.11495, address: '1113 US-60, Superior, AZ 85173', hours: 'Open 24 hours', price: 'Fuel', rating: '3.5★ (227)', vibe: 'US-60 / SR-177 gateway stop—reliable 24h fuel before Queen Creek Canyon.' },
+      { id: 'gas-tucson-ck-speedway', name: 'Circle K (Tucson, E Speedway)', cat: 'fuel', twisty: 1, lat: 32.23567, lng: -110.96907, address: 'E Speedway Blvd, Tucson, AZ', hours: 'Open 24 hours', price: 'Fuel', rating: '', vibe: 'Central Tucson fuel near the university and downtown.' },
+      { id: 'gas-vail-chevron', name: 'Chevron (Vail)', cat: 'fuel', twisty: 1, lat: 32.04417, lng: -110.71398, address: '13142 E Colossal Cave Rd, Vail, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Fuel before SR-83 or Old Spanish Trail.' },
+      { id: 'gas-nogales-chevron', name: 'Chevron (Nogales)', cat: 'fuel', twisty: 1, lat: 31.3467, lng: -110.93106, address: '811 N Grand Ave, Nogales, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Fuel before SR-82 toward Patagonia.' },
+      { id: 'gas-willcox-marathon', name: 'Marathon (Willcox)', cat: 'fuel', twisty: 1, lat: 32.26391, lng: -109.84121, address: 'N Bisbee Ave, Willcox, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Last fuel before SR-186, Chiricahua and Portal. Top off here.' },
+      { id: 'gas-willcox-ck', name: 'Circle K (Willcox)', cat: 'fuel', twisty: 1, lat: 32.2645, lng: -109.84044, address: 'W Rex Allen Dr, Willcox, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'I-10 stop before the long, empty stretch to Chiricahua.' },
+      { id: 'gas-safford-speedway', name: 'Speedway (Safford)', cat: 'fuel', twisty: 1, lat: 32.8315, lng: -109.71636, address: '750 S 8th Ave, Safford, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Fill up in town before Mount Graham.' },
+      { id: 'gas-swift-trail', name: 'Mt. Graham Grocery & Deli (Swift Trail)', cat: 'fuel', twisty: 1, lat: 32.7255, lng: -109.71913, address: '1000 W Swift Trail, Safford, AZ', hours: 'Mon-Sat 5:30 AM-9 PM; Sun 6 AM-9 PM', price: 'Fuel', rating: '', vibe: 'Closest listed fuel to the Swift Trail climb.' },
+      { id: 'gas-douglas-ck', name: 'Circle K (Douglas)', cat: 'fuel', twisty: 1, lat: 31.34289, lng: -109.55803, address: 'Pan American Ave, Douglas, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Border-town fuel before US-191 or NM-80.' },
+      { id: 'gas-globe-ck', name: 'Circle K (Globe)', cat: 'fuel', twisty: 1, lat: 33.38412, lng: -110.75597, address: 'Hunter Dr, Globe, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Top off before Salt River Canyon; services are scarce north of here.' },
+      { id: 'gas-florence-speedway', name: 'Speedway (Florence)', cat: 'fuel', twisty: 1, lat: 33.03668, lng: -111.37945, address: '520 N Pinal Pkwy, Florence, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Handy fill on the Pinal Parkway.' },
+      { id: 'gas-casa-grande-qt', name: 'QuikTrip (Casa Grande)', cat: 'fuel', twisty: 1, lat: 32.89468, lng: -111.75772, address: '1627 N Pinal Ave, Casa Grande, AZ', hours: 'Open 24 hours', price: 'Fuel', rating: '', vibe: 'Casa Grande fuel north of downtown.' },
+      { id: 'gas-eloy-pilot', name: 'Pilot (Eloy)', cat: 'fuel', twisty: 1, lat: 32.73888, lng: -111.54984, address: '619 S Sunshine Blvd, Eloy, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Truck stop off I-10 between Marana and Casa Grande.' },
+      { id: 'gas-ajo-chevron', name: 'Chevron (Ajo)', cat: 'fuel', twisty: 1, lat: 32.39307, lng: -112.87253, address: 'W McMahon Rd, Ajo, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Fuel before the long desert ride back.' },
+      { id: 'gas-sierra-vista-ck', name: 'Circle K (Sierra Vista)', cat: 'fuel', twisty: 1, lat: 31.55262, lng: -110.2579, address: '200 Hwy 92, Sierra Vista, AZ', hours: 'Check hours before riding', price: 'Fuel', rating: '', vibe: 'Fuel near Ramsey Canyon and San Pedro House.' },
+      { id: 'gas-aj-qt', name: 'QuikTrip (Apache Junction)', cat: 'fuel', twisty: 1, lat: 33.41191, lng: -111.54545, address: '21 E Old West Hwy, Apache Junction, AZ', hours: 'Open 24 hours', price: 'Fuel', rating: '', vibe: 'Fill up before Tortilla Flat and SR-88.' }
     ];
 
     // --- State ---
@@ -774,6 +861,7 @@
       routeStops: [],
       displayStops: [],
       autoFuelCount: 0,
+      fuelGap: false,
       autoFuelStops: true,
       tankRange: 150,
       expandedStopIdx: null,
@@ -792,6 +880,7 @@
         hubId: 'marana',
         shape: 'loop',
         preferUnridden: false,
+        gemsFirst: false,
         lastSeedIds: []
       },
       routeStats: { miles: 0, minutes: 0, snapped: false, legs: [] }
@@ -801,9 +890,12 @@
       const sRoutes = localStorage.getItem('az_moto_saved_routes_v1');
       const sFavs = localStorage.getItem('az_moto_fav_ids_v1');
       const sRid = localStorage.getItem('az_moto_ridden_ids_v1');
-      if (sRoutes) state.savedRoutes = JSON.parse(sRoutes);
-      if (sFavs) state.favIds = JSON.parse(sFavs);
-      if (sRid) state.riddenIds = JSON.parse(sRid);
+      const list = (raw) => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+      state.savedRoutes = list(sRoutes).filter(r => r && Array.isArray(r.stops) &&
+        r.stops.every(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lng)))
+        .map(r => ({ ...r, name: String(r.name || 'Saved route').replace(/[<>"`]/g, '') }));
+      state.favIds = list(sFavs).filter(x => typeof x === 'string');
+      state.riddenIds = list(sRid).filter(x => typeof x === 'string');
     } catch (e) {}
 
     // --- Geometry & Math ---
@@ -837,6 +929,42 @@
       return total;
     }
 
+    // Names and notes typed by the rider are rendered as HTML, so strip markup characters.
+    function cleanText(v, max = 200) {
+      return String(v || '').replace(/[<>"`]/g, '').trim().slice(0, max);
+    }
+
+    // Rider's own spots: kept only in this browser, merged into the main list.
+    function isValidSpot(p) {
+      return p && /^custom-\d+$/.test(p.id) && Number.isFinite(p.lat) && Number.isFinite(p.lng) &&
+        ['windy', 'sight', 'chill', 'bar', 'food'].includes(p.cat);
+    }
+    try {
+      const mine = JSON.parse(localStorage.getItem('az_moto_my_spots_v1') || '[]');
+      if (Array.isArray(mine)) {
+        mine.filter(isValidSpot).forEach(p => POIS.push({
+          id: p.id, cat: p.cat, lat: p.lat, lng: p.lng, twisty: 2, isMine: true,
+          name: cleanText(p.name, 80) || 'My spot', vibe: cleanText(p.vibe),
+          address: `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`, rating: 'My spot', hours: '', price: ''
+        }));
+      }
+    } catch (e) {}
+
+    function saveMySpots() {
+      try {
+        const mine = POIS.filter(p => p.isMine).map(({ id, name, cat, lat, lng, vibe }) => ({ id, name, cat, lat, lng, vibe }));
+        localStorage.setItem('az_moto_my_spots_v1', JSON.stringify(mine));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function gemBadge(p) {
+      return p.localGem ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-teal-500/15 text-teal-300 border-teal-500/30">💎 Local Gem</span>' : '';
+    }
+    function sourceLink(p) {
+      return p.source ? `<a href="${p.source}" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:underline">Source ↗</a>` : '';
+    }
+
     // Precompute distances from both Marana & Tucson hubs
     [...POIS, ...GAS_STATIONS].forEach(p => {
       p.distByHub = {
@@ -845,69 +973,106 @@
       };
     });
 
-    // Build effective display stops with automatic 80%-tank gas station routing
+    // Build display stops with automatic gas stops. Finds the cheapest plan (distance + stops) that
+    // refuels around 80% of the tank. Going past 90% of the tank is only accepted when no listed
+    // station can prevent it, and is reported as a gap. Distances start as straight line x 1.28; when that
+    // plan proves tight on real roads, measured road distances are used instead (see loadRoadMiles).
+    const DEFAULT_ROAD_FACTOR = 1.28;
+    let roadTable = { key: '', index: new Map(), meters: [] };
+    const pointKey = (p) => `${p.lat},${p.lng}`;
+    const routeKey = (stops) => stops.map(pointKey).join(';');
+
+    // Road distances between every stop on this route and every listed gas station
+    async function loadRoadMiles(baseStops, signal) {
+      const key = routeKey(baseStops);
+      if (roadTable.key === key) return true;
+      const points = [...new Map([...baseStops, ...GAS_STATIONS].map(p => [pointKey(p), p])).values()];
+      if (points.length > 100) return false; // limit of the public routing service
+      try {
+        const res = await fetch(`https://router.project-osrm.org/table/v1/driving/${points.map(p => `${p.lng},${p.lat}`).join(';')}?annotations=distance`, { signal });
+        const data = res.ok ? await res.json() : {};
+        if (!data.distances) return false;
+        roadTable = { key, index: new Map(points.map((p, i) => [pointKey(p), i])), meters: data.distances };
+        return true;
+      } catch (e) { return false; }
+    }
+
     function computeDisplayStopsWithFuel(baseStops) {
-      if (!baseStops.length || baseStops.length < 2 || !state.autoFuelStops) {
-        return { stops: baseStops.map((s, baseIdx) => ({ ...s, baseIdx, isAutoFuel: false })), fuelAdded: 0 };
+      if (baseStops.length < 2 || !state.autoFuelStops) {
+        return { stops: baseStops.map((s, baseIdx) => ({ ...s, baseIdx, isAutoFuel: false })), fuelAdded: 0, fuelGap: false };
       }
-      const threshold = state.tankRange * 0.80;
-      const result = [{ ...baseStops[0], baseIdx: 0, isAutoFuel: false }];
-      let milesSinceFill = 0;
-      let fuelAdded = 0;
-      const usedFuelIds = new Set();
+      const soft = state.tankRange * 0.80;
+      const hard = state.tankRange * 0.90;
+      const table = roadTable.key === routeKey(baseStops) ? roadTable : null;
+      const miles = (a, b) => {
+        const m = table && table.meters[table.index.get(pointKey(a))]?.[table.index.get(pointKey(b))];
+        return Number.isFinite(m) ? m * 0.000621371 : haversineMiles(a.lat, a.lng, b.lat, b.lng) * DEFAULT_ROAD_FACTOR;
+      };
+      const travel = (label, from, to) => {
+        const d = miles(from, to);
+        const used = label.used + d;
+        const over = used > hard;
+        return {
+          used, gap: label.gap || over, path: label.path,
+          cost: label.cost + d + Math.max(0, used - soft) * 2 + (over ? 1000 + (used - hard) * 10 : 0)
+        };
+      };
+      const refuel = (label, st) => ({
+        used: 0, gap: label.gap, cost: label.cost + 6 + Math.max(0, soft - label.used) * 0.05,
+        path: { prev: label.path, stop: { ...st, isAutoFuel: true, autoFuelMileMark: Math.round(label.used), baseIdx: -1 } }
+      });
 
+      let labels = [{ used: 0, cost: 0, gap: false, path: { prev: null, stop: { ...baseStops[0], baseIdx: 0, isAutoFuel: false } } }];
       for (let i = 1; i < baseStops.length; i++) {
-        const prev = result[result.length - 1];
+        const from = baseStops[i - 1];
         const target = baseStops[i];
-        const legMiles = haversineMiles(prev.lat, prev.lng, target.lat, target.lng) * 1.28;
-
-        // If approaching 80% tank mileage before reaching target, insert nearest corridor gas station
-        if (milesSinceFill + legMiles >= threshold && !target.isAutoFuel && target.cat !== 'fuel') {
-          let bestStation = null;
-          let bestScore = Infinity;
-          for (const st of GAS_STATIONS) {
-            if (usedFuelIds.has(st.id)) continue;
-            const dPrev = haversineMiles(prev.lat, prev.lng, st.lat, st.lng) * 1.28;
-            const dNext = haversineMiles(st.lat, st.lng, target.lat, target.lng) * 1.28;
-            // Skip stations right on top of prev/target unless nothing better exists
-            if (dPrev < 2) continue;
-            const detour = (dPrev + dNext) - legMiles;
-            // Prefer stations reachable before 100% tank AND low detour
-            const overLimitPenalty = (milesSinceFill + dPrev > state.tankRange) ? 500 : 0;
-            const score = detour + overLimitPenalty + (Math.abs((milesSinceFill + dPrev) - threshold) * 0.15);
-            if (score < bestScore) {
-              bestScore = score;
-              bestStation = { st, dPrev, dNext };
-            }
-          }
-          if (bestStation) {
-            const fillMark = Math.round(milesSinceFill + bestStation.dPrev);
-            usedFuelIds.add(bestStation.st.id);
-            result.push({
-              ...bestStation.st,
-              isAutoFuel: true,
-              autoFuelMileMark: fillMark,
-              baseIdx: -1
-            });
-            fuelAdded++;
-            // Reset mileage tracker starting from the fuel stop to the target stop
-            milesSinceFill = bestStation.dNext;
-          } else {
-            milesSinceFill += legMiles;
-          }
-        } else {
-          if (target.cat === 'fuel') milesSinceFill = 0;
-          else milesSinceFill += legMiles;
+        const arrivals = labels.map(l => travel(l, from, target));
+        // Best way to be freshly fuelled at each station during this leg, allowing up to 5 fills
+        const best = new Map();
+        const offer = (st, label) => {
+          if (!best.has(st.id) || label.cost < best.get(st.id).label.cost - 1e-9) { best.set(st.id, { st, label }); return true; }
+          return false;
+        };
+        GAS_STATIONS.forEach(st => labels.forEach(l => offer(st, refuel(travel(l, from, st), st))));
+        for (let hop = 0; hop < 4; hop++) {
+          let improved = false;
+          [...best.values()].forEach(a => GAS_STATIONS.forEach(st => {
+            if (st.id !== a.st.id && offer(st, refuel(travel(a.label, a.st, st), st))) improved = true;
+          }));
+          if (!improved) break;
         }
-        result.push({ ...target, baseIdx: i, isAutoFuel: false });
+        best.forEach(({ st, label }) => arrivals.push(travel(label, st, target)));
+        // Keep only useful plans: a dearer plan must arrive with more fuel left
+        arrivals.sort((a, b) => a.cost - b.cost);
+        labels = [];
+        let least = Infinity;
+        arrivals.forEach(l => {
+          if (l.used >= least) return;
+          least = l.used;
+          labels.push({ ...l, used: target.cat === 'fuel' ? 0 : l.used, path: { prev: l.path, stop: { ...target, baseIdx: i, isAutoFuel: false } } });
+        });
       }
-      return { stops: result, fuelAdded };
+      const stops = [];
+      for (let n = labels[0].path; n; n = n.prev) stops.unshift(n.stop);
+      return { stops, fuelAdded: stops.filter(x => x.isAutoFuel).length, fuelGap: labels[0].gap };
+    }
+
+    // Longest stretch between fills on the drawn route (real road miles when road-snapped)
+    function longestFuelStretch(stops, legs) {
+      let run = 0, max = 0, at = '';
+      legs.forEach((l, i) => {
+        run += l.miles;
+        if (run > max) { max = run; at = stops[i + 1] ? stops[i + 1].name : ''; }
+        if (stops[i + 1] && (stops[i + 1].isAutoFuel || stops[i + 1].cat === 'fuel')) run = 0;
+      });
+      return { max, at };
     }
 
     function syncDisplayStops() {
       const built = computeDisplayStopsWithFuel(state.routeStops);
       state.displayStops = built.stops;
       state.autoFuelCount = built.fuelAdded;
+      state.fuelGap = built.fuelGap;
       return state.displayStops;
     }
 
@@ -997,7 +1162,8 @@
         localStorage.setItem('az_moto_saved_routes_v1', JSON.stringify(state.savedRoutes));
         localStorage.setItem('az_moto_fav_ids_v1', JSON.stringify(state.favIds));
         localStorage.setItem('az_moto_ridden_ids_v1', JSON.stringify(state.riddenIds));
-      } catch (e) {}
+        return true;
+      } catch (e) { return false; }
     }
 
     function toggleFav(id) {
@@ -1040,7 +1206,7 @@
       const isFuel = Boolean(p.isAutoFuel || p.cat === 'fuel');
       const gmapsLink = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
       const badgeTitle = options.stopNumber ? `Stop ${options.stopNumber}${p.isAutoFuel ? ' • Auto-Fuel' : ''}` : meta.label;
-      const fuelInfo = p.isAutoFuel ? `<div class="text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 border border-cyan-500/40 rounded-lg px-2 py-1">⛽ Auto-routed near 80% tank (~${p.autoFuelMileMark} mi since fill)</div>` : '';
+      const fuelInfo = p.isAutoFuel ? `<div class="text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 border border-cyan-500/40 rounded-lg px-2 py-1">⛽ Auto-added gas stop (~${p.autoFuelMileMark} mi since fill)</div>` : '';
       const addBtn = (!options.isRouteStop && !isFuel)
         ? `<button data-popup-add="${p.id}" class="flex-1 py-1.5 px-2.5 rounded-lg font-bold text-xs ${inRoute ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950 hover:bg-amber-400'}">${inRoute ? '✓ In Route' : '+ Add Stop'}</button>`
         : '';
@@ -1056,6 +1222,7 @@
           ${fuelInfo}
           <p class="text-[11px] text-slate-400">${p.address || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`} (${dist} mi from ${HUBS[state.hubId].label})</p>
           ${p.vibe ? `<p class="text-[11px] text-slate-200 leading-relaxed">${p.vibe}</p>` : ''}
+          ${p.localGem || p.source ? `<div class="flex items-center gap-2 text-[11px]">${gemBadge(p)}${sourceLink(p)}</div>` : ''}
           <div class="text-[10px] text-slate-400">${p.hours || 'Check hours'}${p.price ? ` • ${p.price}` : ''}${p.twisty && !isFuel ? ` • ${'★'.repeat(Math.min(5, p.twisty))}` : ''}</div>
           <div class="flex items-center gap-1.5 pt-1">
             ${addBtn}
@@ -1079,7 +1246,9 @@
     }
 
     // --- Routing (OSRM + Haversine Fallback) ---
-    async function computeAndDrawRoute() {
+    let routeRequestId = 0;
+    async function computeAndDrawRoute(replanned = false) {
+      const requestId = ++routeRequestId; // a newer route makes this one stale
       routeLayerGroup.clearLayers();
       const stops = getActiveStops();
       lastRouteBounds = null;
@@ -1115,11 +1284,24 @@
       let totalMinutes = 0;
       let legs = [];
 
+      // Show an estimate for this route right away, so the last route's numbers never linger
+      const estLegs = stops.slice(1).map((b, i) => {
+        const miles = haversineMiles(stops[i].lat, stops[i].lng, b.lat, b.lng) * DEFAULT_ROAD_FACTOR;
+        return { from: stops[i].name, to: b.name, miles, minutes: (miles / 42) * 60 };
+      });
+      const sum = (k) => estLegs.reduce((t, l) => t + l[k], 0);
+      const estimate = { miles: sum('miles'), minutes: sum('minutes'), snapped: false, legs: estLegs };
+      state.routeStats = estimate;
+      updateStatsUI();
+
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 10000);
       try {
         const coords = stops.map(s => `${s.lng},${s.lat}`).join(';');
-        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`, { signal: abort.signal });
         if (res.ok) {
           const data = await res.json();
+          if (requestId !== routeRequestId) return;
           if (data.routes && data.routes.length > 0) {
             const route = data.routes[0];
             snapped = true;
@@ -1131,6 +1313,19 @@
               miles: leg.distance * 0.000621371,
               minutes: leg.duration / 60
             }));
+            // Real roads can be longer than estimated: replan gas stops with measured distances
+            const tight = state.fuelGap || longestFuelStretch(stops, legs).max > state.tankRange * 0.90;
+            if (state.autoFuelStops && !replanned && tight) {
+              const loaded = await loadRoadMiles(state.routeStops, abort.signal);
+              if (requestId !== routeRequestId) return;
+              const plan = () => getActiveStops().map(x => x.id).join();
+              const before = plan();
+              if (loaded) syncDisplayStops();
+              if (plan() !== before) {
+                renderRouteList();
+                return computeAndDrawRoute(true);
+              }
+            }
             const latlngs = route.geometry.coordinates.map(c => [c[1], c[0]]);
             L.polyline(latlngs, { color: '#090b0f', weight: 9, opacity: 0.8 }).addTo(routeLayerGroup);
             const line = L.polyline(latlngs, { color: '#f59e0b', weight: 4.5, opacity: 0.95 }).addTo(routeLayerGroup);
@@ -1140,17 +1335,16 @@
         }
       } catch (err) {
         snapped = false;
+      } finally {
+        clearTimeout(timer);
       }
 
+      if (requestId !== routeRequestId) return;
       if (!snapped) {
         const latlngs = stops.map(s => [s.lat, s.lng]);
-        for (let i = 0; i < stops.length - 1; i++) {
-          const d = haversineMiles(stops[i].lat, stops[i].lng, stops[i + 1].lat, stops[i + 1].lng) * 1.28;
-          const m = (d / 42) * 60;
-          totalMiles += d;
-          totalMinutes += m;
-          legs.push({ from: stops[i].name, to: stops[i + 1].name, miles: d, minutes: m });
-        }
+        totalMiles = estimate.miles;
+        totalMinutes = estimate.minutes;
+        legs = estLegs;
         const line = L.polyline(latlngs, { color: '#f59e0b', weight: 4, dashArray: '8, 8', opacity: 0.9 }).addTo(routeLayerGroup);
         lastRouteBounds = line.getBounds();
         map.fitBounds(lastRouteBounds, { padding: [46, 46], maxZoom: 13 });
@@ -1223,8 +1417,12 @@
       });
 
       // Prefer un-ridden when possible without breaking mandatory counts
+      const gemsFirst = (list) => {
+        const gems = cfg.gemsFirst ? list.filter(p => p.localGem || p.isMine) : [];
+        return gems.length ? gems : list;
+      };
       const pickPoolForCat = (cat, excludeIds) => {
-        const all = basePool.filter(p => p.cat === cat && !excludeIds.has(p.id));
+        const all = gemsFirst(basePool.filter(p => p.cat === cat && !excludeIds.has(p.id)));
         if (cfg.preferUnridden) {
           const fresh = all.filter(p => !state.riddenIds.includes(p.id));
           if (fresh.length) return fresh;
@@ -1239,7 +1437,7 @@
       const anchorCats = [...cfg.categories].sort((a, b) => reqCounts[b] - reqCounts[a]);
       let anchorPool = basePool.filter(p => p.cat === anchorCats[0] && (!cfg.lastSeedIds.includes(p.id) || basePool.length <= 4));
       if (!anchorPool.length) anchorPool = basePool;
-      const weightedAnchors = anchorPool.map(p => ({
+      const weightedAnchors = gemsFirst(anchorPool).map(p => ({
         p,
         weight: 1 / (1 + Math.abs(p.distByHub[cfg.hubId] - idealAnchorDist) * 0.14)
       }));
@@ -1289,7 +1487,7 @@
         Math.min(stopTarget[1], Math.max(stopTarget[0], 2)) - (cfg.shape === 'loop' ? 1 : 0)
       );
       while (chosen.length < desiredNonHub) {
-        const remaining = basePool.filter(p => !chosenIds.has(p.id) && catCountsUsed[p.cat] < exactCaps[p.cat]);
+        const remaining = gemsFirst(basePool.filter(p => !chosenIds.has(p.id) && catCountsUsed[p.cat] < exactCaps[p.cat]));
         if (!remaining.length) break;
         const coneRem = remaining.filter(p => Math.abs(deltaAngleDeg(bearingDeg(hub, p), anchorBearing)) <= maxAngle);
         const poolToRank = coneRem.length ? coneRem : remaining;
@@ -1379,6 +1577,10 @@
       return POIS.filter(p => {
         if (state.category === 'fav') {
           if (!state.favIds.includes(p.id)) return false;
+        } else if (state.category === 'gem') {
+          if (!p.localGem) return false;
+        } else if (state.category === 'mine') {
+          if (!p.isMine) return false;
         } else if (state.category !== 'all' && p.cat !== state.category) {
           return false;
         }
@@ -1406,9 +1608,10 @@
       document.getElementById('miniSheetDist').textContent = `• ${dist} mi from ${HUBS[state.hubId].label}`;
       document.getElementById('miniSheetName').textContent = p.name;
       document.getElementById('miniSheetVibe').textContent = p.isAutoFuel
-        ? `⛽ Auto-routed near 80% tank (~${p.autoFuelMileMark} mi since fill). ${p.vibe || ''}`
+        ? `⛽ Auto-added gas stop (~${p.autoFuelMileMark} mi since fill). ${p.vibe || ''}`
         : (p.vibe || p.address || '');
       document.getElementById('miniSheetHours').textContent = `${p.hours || 'Check hours'}${p.price ? ` • ${p.price}` : ''}${p.address ? ` • ${p.address}` : ''}`;
+      document.getElementById('miniSheetExtras').innerHTML = gemBadge(p) + sourceLink(p);
       const addBtn = document.getElementById('miniSheetAddBtn');
       const inRoute = state.routeStops.some(s => s.id === p.id);
       addBtn.textContent = isFuel ? 'Gas Stop (80%)' : (inRoute ? '✓ In Route' : '+ Add Stop');
@@ -1448,7 +1651,7 @@
       document.getElementById('riddenProgressPill').textContent = `${state.riddenIds.length} / ${POIS.length} ridden`;
 
       if (!items.length) {
-        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No spots match that filter. Try widening to <strong>100 mi</strong> or <strong>All AZ</strong>.</div>`;
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No spots match that filter. Try widening to <strong>100 mi</strong> or <strong>All AZ</strong>.${state.category === 'mine' ? ' Drop a pin on the map to save your own secret spot.' : ''}</div>`;
         return;
       }
 
@@ -1463,7 +1666,8 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${meta.badge}">${meta.label}</span>
-                  <span class="text-[11px] text-amberforge-400 font-medium">${p.rating}</span>
+                  ${gemBadge(p)}
+                  ${p.rating ? `<span class="text-[11px] text-amberforge-400 font-medium">${p.rating}</span>` : ''}
                   <span class="text-[10px] text-slate-400">• ${p.distByHub[state.hubId].toFixed(0)} mi</span>
                 </div>
                 <h4 class="text-xs sm:text-sm font-bold text-white mt-1 leading-snug">${p.name}</h4>
@@ -1476,9 +1680,11 @@
                 </button>
               </div>
             </div>
-            <p class="text-[11px] text-slate-300 leading-relaxed">${p.vibe}</p>
+            <p class="text-[11px] text-slate-300 leading-relaxed">${p.vibe || ''} ${sourceLink(p)}</p>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-asphalt-700/70 text-[11px] text-slate-400">
-              <span class="truncate max-w-[205px]" title="${p.hours}">${p.hours}</span>
+              ${p.isMine
+                ? `<button data-del-spot="${p.id}" class="text-rose-300 hover:underline">Delete my spot</button>`
+                : `<span class="truncate max-w-[205px]" title="${p.hours}">${p.hours}</span>`}
               <button data-add-poi="${p.id}" class="px-3 py-1.5 sm:py-1 rounded-lg font-bold text-xs transition ${inRoute ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amberforge-500 hover:bg-amberforge-600 text-asphalt-950'}">
                 ${inRoute ? 'Added ✓' : '+ Add Stop'}
               </button>
@@ -1496,7 +1702,7 @@
       document.getElementById('mobRouteBadge').textContent = stops.length;
 
       if (!stops.length) {
-        container.innerHTML = `<div class="text-center py-8 px-4 space-y-2"><p class="text-xs text-slate-300 font-medium">Your route is empty.</p><p class="text-[11px] text-slate-400">Pick one of the 16 presets above, hit <strong>Roll the Dice</strong>, or add stops from Explore.</p></div>`;
+        container.innerHTML = `<div class="text-center py-8 px-4 space-y-2"><p class="text-xs text-slate-300 font-medium">Your route is empty.</p><p class="text-[11px] text-slate-400">Pick one of the presets above, hit <strong>Roll the Dice</strong>, or add stops from Explore.</p></div>`;
         return;
       }
 
@@ -1654,10 +1860,16 @@
 
       const fuelBadge = document.getElementById('fuelBadge');
       const fuelWarn = document.getElementById('fuelWarningText');
-      if (state.autoFuelStops && state.autoFuelCount > 0) {
+      const stretch = longestFuelStretch(active, legs);
+      if (state.autoFuelStops && legs.length && (stretch.max > state.tankRange * 0.90 || (!snapped && state.fuelGap))) {
+        fuelBadge.textContent = 'Fuel Gap';
+        fuelBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        fuelWarn.textContent = `About ${Math.round(stretch.max)} mi between fills by ${stretch.at}, too close to your ${state.tankRange} mi tank range. ${roadTable.key === routeKey(state.routeStops) ? 'No listed station could be fitted in.' : 'Gas stops could not be checked against real roads.'} Carry fuel or change the route.`;
+        fuelWarn.className = 'text-[11px] text-rose-300 mt-1';
+      } else if (state.autoFuelStops && state.autoFuelCount > 0) {
         fuelBadge.textContent = `${state.autoFuelCount} Gas Stop${state.autoFuelCount > 1 ? 's' : ''} Added`;
         fuelBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
-        fuelWarn.textContent = `Auto-added ${state.autoFuelCount} real gas station${state.autoFuelCount > 1 ? 's' : ''} near your 80% threshold (${Math.round(state.tankRange * 0.8)} mi).`;
+        fuelWarn.textContent = `Auto-added ${state.autoFuelCount} gas stop${state.autoFuelCount > 1 ? 's' : ''}. Longest stretch is about ${Math.round(stretch.max)} mi${snapped ? '' : ' (estimated, not checked against roads)'}. Confirm stations are open before you go.`;
         fuelWarn.className = 'text-[11px] text-cyan-300 mt-1';
       } else if (miles > state.tankRange) {
         fuelBadge.textContent = 'Fuel Stop Needed';
@@ -1751,7 +1963,7 @@
     function loadPreset(presetId) {
       const preset = PRESETS.find(p => p.id === presetId);
       if (!preset) return;
-      state.routeStops = preset.stops.map(id => ({ ...POIS.find(p => p.id === id) })).filter(Boolean);
+      state.routeStops = preset.stops.map(id => POIS.find(p => p.id === id)).filter(Boolean).map(p => ({ ...p }));
       document.getElementById('postRollBanner').classList.add('hidden');
       document.getElementById('hudRerollBtn').classList.add('hidden');
       showToast(`Loaded "${preset.name}"`);
@@ -1849,6 +2061,8 @@
             chill: 'bg-asphalt-800 text-emerald-300 border border-emerald-500/30',
             bar: 'bg-asphalt-800 text-rose-300 border border-rose-500/30',
             food: 'bg-asphalt-800 text-amber-300 border border-amber-500/30',
+            gem: 'bg-asphalt-800 text-teal-300 border border-teal-500/30',
+            mine: 'bg-asphalt-800 text-orange-300 border border-orange-500/30',
             fav: 'bg-asphalt-800 text-pink-300 border border-pink-500/30'
           }[b.dataset.cat];
           b.className = `cat-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium ${mapCls} hover:bg-asphalt-700`;
@@ -1878,6 +2092,22 @@
       if (add) { addPoiToRoute(add.dataset.addPoi); return; }
       if (fav) { toggleFav(fav.dataset.favPoi); return; }
       if (rid) { toggleRidden(rid.dataset.ridPoi); return; }
+      const del = e.target.closest('[data-del-spot]');
+      if (del) {
+        const idx = POIS.findIndex(p => p.id === del.dataset.delSpot && p.isMine);
+        if (idx < 0 || !confirm(`Delete "${POIS[idx].name}" from My Spots?`)) return;
+        const [gone] = POIS.splice(idx, 1);
+        state.favIds = state.favIds.filter(id => id !== gone.id);
+        state.riddenIds = state.riddenIds.filter(id => id !== gone.id);
+        saveLocalLists();
+        const ok = saveMySpots();
+        document.getElementById('poiMiniSheet').classList.add('hidden');
+        map.closePopup();
+        renderPoiList();
+        renderMapMarkers();
+        showToast(ok ? `Deleted "${gone.name}"` : 'Could not update browser storage');
+        return;
+      }
       if (foc) {
         const poi = POIS.find(p => p.id === foc.dataset.focusPoi);
         if (poi) {
@@ -1999,11 +2229,15 @@
 
     document.getElementById('saveRouteBtn').addEventListener('click', () => {
       const input = document.getElementById('saveRouteName');
-      const name = input.value.trim();
+      const name = cleanText(input.value, 60);
       if (!name || state.routeStops.length < 2) { showToast('Enter a name and add at least 2 stops'); return; }
-      state.savedRoutes.unshift({ name, stops: state.routeStops });
-      state.savedRoutes = state.savedRoutes.slice(0, 8);
-      saveLocalLists();
+      const before = state.savedRoutes;
+      state.savedRoutes = [{ name, stops: state.routeStops }, ...before].slice(0, 8);
+      if (!saveLocalLists()) {
+        state.savedRoutes = before;
+        showToast('Not saved: this browser is out of storage');
+        return;
+      }
       input.value = '';
       renderSavedRoutes();
       showToast(`Saved "${name}"`);
@@ -2014,7 +2248,15 @@
       const del = e.target.closest('[data-del-saved]');
       if (load) {
         const r = state.savedRoutes[Number(load.dataset.loadSaved)];
-        if (r) { state.routeStops = r.stops.map(s => ({ ...s })); refreshAll(); showToast(`Loaded "${r.name}"`); }
+        if (r) { // Use current pins and details for known spots, so old saves pick up corrections
+          state.routeStops = r.stops.map(s => {
+            const p = POIS.find(x => x.id === s.id);
+            if (p) return { ...p };
+            return {
+              id: cleanText(s.id, 40), name: cleanText(s.name, 80) || 'Stop', vibe: cleanText(s.vibe), address: cleanText(s.address),
+              cat: CAT_META[s.cat] ? s.cat : 'sight', twisty: 2, lat: s.lat, lng: s.lng
+            };
+          }); refreshAll(); showToast(`Loaded "${r.name}"`); }
       } else if (del) {
         state.savedRoutes.splice(Number(del.dataset.delSaved), 1);
         saveLocalLists();
@@ -2049,6 +2291,8 @@
       if (!state.dropPinMode) return;
       state.pendingPinCoords = e.latlng;
       document.getElementById('customPinName').value = '';
+      document.getElementById('customPinNote').value = '';
+      document.getElementById('customPinKeep').checked = true;
       document.getElementById('customPinCoordsText').textContent = `Coords: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
       document.getElementById('customPinModal').classList.remove('hidden');
       setDropPinMode(false);
@@ -2058,24 +2302,32 @@
     document.getElementById('cancelCustomPinBtn').addEventListener('click', () => document.getElementById('customPinModal').classList.add('hidden'));
     document.getElementById('confirmCustomPinBtn').addEventListener('click', () => {
       if (!state.pendingPinCoords) return;
-      const name = document.getElementById('customPinName').value.trim() || `Custom Stop (${state.routeStops.length + 1})`;
+      const name = cleanText(document.getElementById('customPinName').value, 80) || `Custom Stop (${state.routeStops.length + 1})`;
       const cat = document.getElementById('customPinCat').value;
       const lat = Number(state.pendingPinCoords.lat.toFixed(5));
       const lng = Number(state.pendingPinCoords.lng.toFixed(5));
-      state.routeStops.push({
+      const spot = {
         id: `custom-${Date.now()}`,
         name, cat, twisty: 2, lat, lng,
+        vibe: cleanText(document.getElementById('customPinNote').value),
         address: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
         distByHub: {
           marana: haversineMiles(HUBS.marana.lat, HUBS.marana.lng, lat, lng),
           tucson: haversineMiles(HUBS.tucson.lat, HUBS.tucson.lng, lat, lng)
         }
-      });
+      };
+      let saved = true;
+      if (document.getElementById('customPinKeep').checked) {
+        Object.assign(spot, { isMine: true, rating: 'My spot', hours: '', price: '' });
+        POIS.push(spot);
+        saved = saveMySpots();
+      }
+      state.routeStops.push({ ...spot });
       document.getElementById('customPinModal').classList.add('hidden');
       if (window.innerWidth < 1024) setMobilePane('route');
       else switchTab('route');
       refreshAll();
-      showToast(`Added "${name}"`);
+      showToast(saved ? `Added "${name}"` : `Added "${name}", but this browser could not save it`);
     });
 
     // Roll the Dice Controls
@@ -2195,6 +2447,9 @@
       });
     });
 
+    document.getElementById('diceGemsFirst').addEventListener('change', (e) => {
+      state.dice.gemsFirst = e.target.checked;
+    });
     document.getElementById('dicePreferUnridden').addEventListener('change', (e) => {
       state.dice.preferUnridden = e.target.checked;
     });
@@ -2249,6 +2504,7 @@
     });
 
     // --- Init ---
+    document.getElementById('presetCount').textContent = PRESETS.length;
     renderPresets();
     renderSavedRoutes();
     syncDiceCatUI();
